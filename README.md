@@ -4,9 +4,25 @@ A single-file, fully procedural HD-2D ocean scene built with Three.js.
 
 **Live demo:** https://catonooka.github.io/deepseek-whale-hd2d/
 
+**30-second film:** https://catonooka.github.io/deepseek-whale-hd2d/watch.html
+
 The whale, ocean, sky, clouds, particles, post-processing, and WebAudio soundscape
-are all generated in the browser. The only external files are the pinned Three.js
+are all generated in the browser. The page's only external files are the pinned Three.js
 module and the OrbitControls addon.
+
+## Watch the 30-second film
+
+[![DeepSeek Whale // HD-2D Ocean, 30-second film poster](media/deepseek-whale-hd2d-poster.jpg)](https://catonooka.github.io/deepseek-whale-hd2d/watch.html)
+
+A 30-second, 2560 x 1440 capture of the live scene with a scripted camera and
+behavior timeline. It covers the breach, golden hour, bioluminescent night, and
+the tech behind the page, with an original procedural soundtrack, synthesized
+separately and mastered to -16 LUFS. The film was captured from the live page at
+up to 60 fps and conformed to 30 fps. The page itself is unchanged.
+
+- **Watch:** https://catonooka.github.io/deepseek-whale-hd2d/watch.html
+- **Direct MP4:** https://catonooka.github.io/deepseek-whale-hd2d/media/deepseek-whale-hd2d-30s-2k.mp4
+- **Poster:** https://catonooka.github.io/deepseek-whale-hd2d/media/deepseek-whale-hd2d-poster.jpg
 
 ## Controls
 
@@ -51,6 +67,8 @@ python3 -m http.server 8080
 ```
 
 Then visit http://localhost:8080/.
+
+The film watch page is at http://localhost:8080/watch.html.
 
 ## Runtime
 
