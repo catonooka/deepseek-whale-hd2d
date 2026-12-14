@@ -1,0 +1,4913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04112c">
+<title>DEEPSEEK WHALE // HD-2D OCEAN</title>
+<style>
+  @property --accent { syntax: "<color>"; inherits: true; initial-value: #9EE8FF; }
+  @property --accent-2 { syntax: "<color>"; inherits: true; initial-value: #1E6BFF; }
+  @property --line { syntax: "<color>"; inherits: true; initial-value: rgba(158,232,255,.45); }
+  @property --glow { syntax: "<color>"; inherits: true; initial-value: rgba(30,107,255,.4); }
+
+  :root {
+    color-scheme: dark;
+    --ink: #EEF8FF;
+    --muted: #8FB4D9;
+    --panel: rgba(5, 15, 39, .72);
+    --panel-2: rgba(4, 10, 28, .82);
+    --deep: #020716;
+    --font: "Courier New", Courier, "Lucida Console", monospace;
+  }
+  body[data-mood="0"] {
+    --accent: #9EE8FF; --accent-2: #1E6BFF;
+    --line: rgba(158,232,255,.45); --glow: rgba(30,107,255,.42);
+  }
+  body[data-mood="1"] {
+    --accent: #FFD166; --accent-2: #FF8E53;
+    --line: rgba(255,209,102,.45); --glow: rgba(255,142,83,.38);
+  }
+  body[data-mood="2"] {
+    --accent: #00F5D4; --accent-2: #80FFEA;
+    --line: rgba(0,245,212,.42); --glow: rgba(0,245,212,.32);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+  body {
+    background: radial-gradient(circle at 50% 30%, #07235a 0%, #020716 70%);
+    color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: none;
+    transition: --accent 1.2s ease, --accent-2 1.2s ease, --line 1.2s ease, --glow 1.2s ease;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  button { font-family: inherit; }
+  canvas#scene {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    display: block; outline: none; touch-action: none; cursor: grab;
+    background: #04112c;
+  }
+  canvas#scene:active { cursor: grabbing; }
+  #screenFx {
+    position: fixed; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(1,5,18,.30) 0%, transparent 16%, transparent 82%, rgba(1,5,18,.42) 100%),
+      radial-gradient(ellipse at 50% 46%, transparent 46%, rgba(1,4,14,.44) 100%);
+    z-index: 2;
+  }
+  #hud {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    transition: opacity .28s ease, transform .28s ease;
+  }
+  body.hud-hidden #hud { opacity: 0; transform: translateY(6px); }
+  body.hud-hidden #hud .act, body.hud-hidden #hud .mood-pill { pointer-events: none; }
+  body.hud-hidden #hudReveal { opacity: 1; pointer-events: auto; transform: none; }
+
+  .panel {
+    position: relative;
+    background: linear-gradient(180deg, var(--panel), var(--panel-2));
+    border: 1px solid var(--line);
+    box-shadow: 0 0 0 1px rgba(1,5,16,.85), 4px 4px 0 rgba(1,5,16,.50), inset 0 0 0 1px rgba(255,255,255,.035);
+    backdrop-filter: blur(9px) saturate(1.25);
+    -webkit-backdrop-filter: blur(9px) saturate(1.25);
+  }
+  .panel::before, .panel::after {
+    content: ""; position: absolute; width: 9px; height: 9px; pointer-events: none;
+  }
+  .panel::before { top: -2px; left: -2px; border-top: 2px solid var(--accent); border-left: 2px solid var(--accent); }
+  .panel::after { bottom: -2px; right: -2px; border-bottom: 2px solid var(--accent); border-right: 2px solid var(--accent); }
+
+  .hud-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .brand { display: inline-flex; align-items: center; gap: 11px; padding: 9px 13px 9px 10px; max-width: min(640px, 62vw); }
+  .brand-mark {
+    flex: 0 0 auto; width: 44px; height: 34px; display: flex; align-items: center; justify-content: center;
+    background: rgba(3,12,35,.8); border: 1px solid var(--line); image-rendering: pixelated;
+    box-shadow: inset 0 0 12px var(--glow);
+  }
+  .brand-mark svg { width: 40px; height: 30px; display: block; image-rendering: pixelated; }
+  .brand-copy { min-width: 0; }
+  .brand h1 {
+    margin: 0; font-size: clamp(13px, 1.35vw, 19px); line-height: 1.15; letter-spacing: .10em;
+    font-weight: bold; color: #F4FBFF; text-shadow: 0 0 14px var(--glow), 1px 1px 0 #01040e; white-space: nowrap;
+  }
+  .brand h1 .slash { color: var(--accent); margin: 0 .12em; }
+  .brand h1 .hd { color: var(--accent); }
+  .brand .tagline {
+    margin: 5px 0 0; font-size: clamp(8px, .78vw, 11px); letter-spacing: .20em; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .brand .tagline b { color: var(--accent); font-weight: normal; }
+
+  .moods { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 480px; }
+  .mood-pill {
+    pointer-events: auto; display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+    min-height: 34px; padding: 6px 10px 6px 8px; color: var(--muted);
+    background: rgba(4, 12, 31, .58); border: 1px solid var(--line); border-radius: 0;
+    font-size: clamp(9px, .78vw, 11px); letter-spacing: .11em; text-transform: uppercase;
+    transition: color .2s, border-color .2s, background .2s, box-shadow .2s, transform .12s;
+  }
+  .mood-pill:hover { color: #fff; border-color: var(--accent); box-shadow: 3px 3px 0 rgba(1,5,16,.5); transform: translate(-1px,-1px); }
+  .mood-pill:active { transform: translate(0,0); }
+  .mood-pill .mood-key {
+    display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px;
+    border: 1px solid currentColor; font-size: 10px; opacity: .8;
+  }
+  .mood-pill .swatch { width: 7px; height: 7px; background: currentColor; box-shadow: 0 0 7px currentColor; }
+  .mood-pill[aria-pressed="true"] {
+    color: #03102a; background: var(--accent); border-color: var(--accent);
+    box-shadow: 0 0 18px var(--glow), 3px 3px 0 rgba(1,5,16,.55);
+    font-weight: bold;
+  }
+  .mood-pill[aria-pressed="true"] .mood-key { opacity: 1; }
+  .mood-pill[aria-pressed="true"] .swatch { background: var(--accent-2); box-shadow: none; }
+  .mood-pill[data-mood="0"] .swatch { background: #3B7BFF; box-shadow: 0 0 7px #3B7BFF; }
+  .mood-pill[data-mood="1"] .swatch { background: #FF8E53; box-shadow: 0 0 7px #FF8E53; }
+  .mood-pill[data-mood="2"] .swatch { background: #00F5D4; box-shadow: 0 0 7px #00F5D4; }
+
+  .hud-footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; padding: 7px; max-width: 76vw; }
+  .act {
+    pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+    min-height: 34px; padding: 6px 11px; color: var(--ink); background: rgba(6, 18, 45, .62);
+    border: 1px solid var(--line); border-radius: 0;
+    font-size: clamp(9px, .78vw, 11px); letter-spacing: .10em; text-transform: uppercase;
+    transition: color .18s, background .18s, border-color .18s, box-shadow .18s, transform .1s;
+  }
+  .act:hover { border-color: var(--accent); color: #fff; box-shadow: inset 0 0 12px var(--glow); }
+  .act:active { transform: translateY(1px); }
+  .act.primary {
+    color: #03102a; background: var(--accent); border-color: var(--accent);
+    font-weight: bold; box-shadow: 0 0 16px var(--glow), 3px 3px 0 rgba(1,5,16,.55);
+  }
+  .act.primary:hover { color: #010a1e; background: #fff; border-color: #fff; }
+  .act.pulse { animation: act-pulse .55s steps(5, end) 1; }
+  @keyframes act-pulse {
+    0% { filter: brightness(1.6); transform: translateY(-2px); }
+    100% { filter: brightness(1); transform: translateY(0); }
+  }
+  .act kbd, .mood-pill kbd, .hint kbd {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 17px;
+    padding: 0 4px; border: 1px solid currentColor; background: rgba(1,6,18,.35);
+    font: inherit; font-size: .82em; line-height: 1; letter-spacing: .02em; opacity: .82;
+  }
+  .act .sep { width: 1px; align-self: stretch; background: var(--line); margin: 2px 3px; opacity: .7; }
+
+  .status { width: min(350px, 36vw); padding: 9px 12px 10px; text-align: right; }
+  .status-kicker { font-size: clamp(8px, .68vw, 10px); letter-spacing: .20em; color: var(--accent); opacity: .9; margin-bottom: 4px; }
+  .status-mode { font-size: clamp(10px, .86vw, 12px); letter-spacing: .06em; color: #EFF9FF; text-shadow: 0 0 12px var(--glow); line-height: 1.35; }
+  .status-hint { margin-top: 5px; font-size: clamp(8px, .68vw, 10px); letter-spacing: .05em; color: var(--muted); line-height: 1.45; }
+  .status-hint kbd { border-color: var(--muted); background: transparent; font-size: .94em; height: 15px; min-width: 15px; }
+
+  #hudReveal {
+    position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 11; pointer-events: none; opacity: 0; transform: translateY(6px);
+    padding: 8px 12px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); cursor: pointer;
+    font-size: 10px; letter-spacing: .14em; pointer-events: none; transition: opacity .25s ease, transform .25s ease;
+  }
+  #hudReveal kbd { border: 1px solid currentColor; padding: 1px 4px; font: inherit; margin-left: 4px; background: transparent; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 92px; z-index: 20; transform: translate(-50%, 8px);
+    padding: 8px 14px; color: #03102a; background: var(--accent); border: 1px solid #fff;
+    font-size: clamp(9px, .82vw, 11px); font-weight: bold; letter-spacing: .12em; text-transform: uppercase;
+    box-shadow: 0 0 24px var(--glow), 4px 4px 0 rgba(1,5,16,.55);
+    opacity: 0; pointer-events: none; transition: opacity .22s ease, transform .22s ease; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  #loading {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+    background:
+      radial-gradient(ellipse at 50% 62%, rgba(18,84,178,.28) 0%, transparent 55%),
+      linear-gradient(180deg, #020716 0%, #03102a 55%, #041733 100%);
+    transition: opacity .9s ease, visibility .9s ease;
+  }
+  #loading.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .loader-inner { width: min(560px, 86vw); text-align: center; padding-bottom: 8vh; }
+  .loader-kicker { font-size: 10px; letter-spacing: .35em; color: #5B8FC9; margin-bottom: 18px; }
+  .loader-title {
+    margin: 0; font-size: clamp(24px, 5vw, 48px); line-height: 1; letter-spacing: .16em; color: #F2FBFF;
+    text-shadow: 0 0 28px rgba(80,170,255,.7), 3px 3px 0 #06163a;
+  }
+  .loader-sub { margin-top: 12px; font-size: clamp(11px, 1.4vw, 15px); letter-spacing: .30em; color: #9EE8FF; }
+  .loader-bar {
+    position: relative; width: min(320px, 64vw); height: 10px; margin: 34px auto 14px; border: 1px solid rgba(158,232,255,.45);
+    background: rgba(3,12,35,.8); overflow: hidden; padding: 2px;
+  }
+  .loader-bar span {
+    display: block; height: 100%; width: 40%;
+    background: repeating-linear-gradient(90deg, #1E6BFF 0 8px, #4D6BFE 8px 14px, #9EE8FF 14px 18px);
+    animation: loader-run 1.6s steps(12, end) infinite;
+  }
+  @keyframes loader-run { 0% { margin-left: -42%; } 100% { margin-left: 102%; } }
+  .loader-text { font-size: 10px; letter-spacing: .22em; color: #6E9CCF; min-height: 1.5em; }
+  .loader-waves { width: min(520px, 82vw); height: 36px; margin: 26px auto 0; opacity: .85; overflow: hidden; }
+  .loader-waves svg { width: 100%; height: 100%; display: block; }
+  #loading.failed .loader-bar span { animation: none; width: 100%; margin-left: 0; background: repeating-linear-gradient(90deg, #FF8E53 0 8px, #FFD166 8px 16px); }
+  #loading.failed .loader-text { color: #FFD166; line-height: 1.8; max-width: 440px; margin-left: auto; margin-right: auto; }
+  #loading.failed .loader-title { color: #FFD166; text-shadow: 0 0 28px rgba(255,142,83,.6), 3px 3px 0 #2b0d19; }
+
+  .noscript { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 24px; background: #020716; color: #FFD166; text-align: center; font-size: 13px; line-height: 1.8; }
+
+  @media (max-width: 860px) {
+    .brand { max-width: 58vw; padding: 8px 10px 8px 8px; gap: 8px; }
+    .brand-mark { width: 34px; height: 27px; }
+    .brand-mark svg { width: 31px; height: 24px; }
+    .brand .tagline { letter-spacing: .12em; }
+    .moods { flex-direction: column; align-items: stretch; gap: 4px; max-width: 168px; }
+    .mood-pill { justify-content: flex-start; min-height: 28px; padding: 4px 7px; font-size: 9px; }
+    .mood-pill .mood-key { width: 16px; height: 16px; font-size: 9px; }
+    .status { width: min(270px, 40vw); padding: 7px 9px; }
+    .status-hint { display: none; }
+    .actions { max-width: 70vw; gap: 4px; padding: 5px; }
+    .act { min-height: 30px; padding: 5px 8px; }
+  }
+  @media (max-width: 620px) {
+    #hud { padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); gap: 8px; }
+    .hud-header { flex-direction: column; align-items: stretch; gap: 8px; }
+    .brand { max-width: 100%; width: fit-content; }
+    .brand h1 { font-size: 12px; letter-spacing: .06em; }
+    .brand .tagline { font-size: 8px; max-width: 70vw; }
+    .moods { flex-direction: row; flex-wrap: wrap; max-width: 100%; justify-content: flex-start; }
+    .mood-pill { min-height: 27px; padding: 4px 7px; gap: 5px; letter-spacing: .05em; }
+    .hud-footer { flex-direction: column-reverse; align-items: stretch; gap: 7px; }
+    .actions { max-width: 100%; justify-content: flex-start; }
+    .actions .act { flex: 0 1 auto; }
+    .status { width: 100%; text-align: left; padding: 7px 10px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .status-kicker { margin-bottom: 0; }
+    .status-mode { font-size: 10px; }
+    .status-hint { display: none; }
+    #toast { bottom: 132px; }
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    .brand .tagline { display: none; }
+    .hud-footer { align-items: flex-end; }
+    .status { width: min(300px, 42vw); }
+    .moods { flex-direction: row; max-width: 50vw; }
+    .act { min-height: 28px; padding: 4px 8px; }
+    .status-hint { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .loader-bar span { animation-duration: 4s; }
+    .mood-pill, .act, .panel { transition: none; }
+  }
+</style>
+</head>
+<body data-mood="0">
+<canvas id="scene" aria-label="Procedural DeepSeek whale ocean scene" tabindex="0"></canvas>
+<div id="screenFx" aria-hidden="true"></div>
+
+<div id="hud">
+  <header class="hud-header">
+    <div class="brand panel">
+      <span class="brand-mark" id="brandMark" aria-hidden="true"></span>
+      <div class="brand-copy">
+        <h1>DEEPSEEK WHALE <span class="slash">//</span> <span class="hd">HD-2D OCEAN</span></h1>
+        <p class="tagline"><b>BOI MUA TUNG TANG</b> / PROCEDURAL SEASCAPE</p>
+      </div>
+    </div>
+    <nav class="moods" aria-label="Select sea mood">
+      <button class="mood-pill" type="button" data-mood="0" aria-pressed="true"><span class="mood-key">1</span><span class="swatch"></span><span>AZURE NOON</span></button>
+      <button class="mood-pill" type="button" data-mood="1" aria-pressed="false"><span class="mood-key">2</span><span class="swatch"></span><span>GOLDEN HOUR</span></button>
+      <button class="mood-pill" type="button" data-mood="2" aria-pressed="false"><span class="mood-key">3</span><span class="swatch"></span><span>BIOLUMINESCENT</span></button>
+    </nav>
+  </header>
+
+  <footer class="hud-footer">
+    <div class="actions panel" aria-label="Actions">
+      <button class="act primary" id="btnBreach" type="button"><kbd>SPACE</kbd><span>BREACH!</span></button>
+      <button class="act" id="btnSpout" type="button"><kbd>B</kbd><span>SPOUT</span></button>
+      <span class="sep" aria-hidden="true"></span>
+      <button class="act" id="btnPixel" type="button"><kbd>P</kbd><span id="pixelLabel">PIXEL 300P</span></button>
+      <button class="act" id="btnSound" type="button"><kbd>M</kbd><span id="soundLabel">SOUND ON</span></button>
+    </div>
+    <div class="status panel" aria-live="polite">
+      <div class="status-kicker">CURRENT BEHAVIOR</div>
+      <div class="status-mode" id="statusMode">SURFACE WEAVE + SPOUT</div>
+      <div class="status-hint"><kbd>H</kbd> hide HUD / move pointer over the sea to lure / double-click to breach / 1 2 3 moods</div>
+    </div>
+  </footer>
+</div>
+
+<button id="hudReveal" type="button">SHOW HUD <kbd>H</kbd></button>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="loading">
+  <div class="loader-inner">
+    <div class="loader-kicker">DEEPSEEK PRESENTS</div>
+    <h2 class="loader-title">DEEPSEEK WHALE</h2>
+    <div class="loader-sub">// HD-2D OCEAN</div>
+    <div class="loader-bar"><span></span></div>
+    <div class="loader-text" id="loadingText">SUMMONING TIDES...</div>
+    <div class="loader-waves" aria-hidden="true">
+      <svg viewBox="0 0 520 36" preserveAspectRatio="none" shape-rendering="crispEdges">
+        <path fill="#1E6BFF" fill-opacity=".55" d="M0 36V22h16v-8h16v8h16v8h16v-8h16v-8h16v8h16v8h16v-8h16v8h16v-8h16v8h16v-8h16v8h16v-8h16v-8h16v8h16v8h16v-8h16v-8h16v8h16v8h16v-8h16v8h16v-8h16v8h16v-8h16v8h16v-8h16v8h16v-8h16v-8h16v8h16v8h16v-8h16v8h16V36Z"/>
+        <path fill="#9EE8FF" fill-opacity=".50" d="M0 36V28h24v-6h20v6h24v6h24v-6h20v-8h24v8h24v6h24v-6h20v-6h24v6h24v6h24v-6h20v-8h24v8h24v6h24v-6h20v-6h24v6h24v6h24v-6h20v-8h24v8h24v6H0Z"/>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<noscript><div class="noscript">DEEPSEEK WHALE needs JavaScript and WebGL2.<br>Enable scripts and reload with network access to cdn.jsdelivr.net.</div></noscript>
+
+<script>
+  (function () {
+    function failTide(message) {
+      var loading = document.getElementById('loading');
+      var text = document.getElementById('loadingText');
+      if (loading && !window.__whaleReady) {
+        loading.classList.remove('hidden');
+        loading.classList.add('failed');
+        if (text) text.textContent = message;
+      }
+    }
+    window.__whaleFail = failTide;
+    window.addEventListener('error', function (event) {
+      if (window.__whaleReady) return;
+      failTide('THE TIDE STALLED. CHECK WEBGL2 AND THE THREE.JS CDN, THEN RELOAD.');
+    }, true);
+    window.addEventListener('unhandledrejection', function () {
+      if (window.__whaleReady) return;
+      failTide('THE TIDE STALLED. CHECK WEBGL2 AND THE THREE.JS CDN, THEN RELOAD.');
+    });
+    setTimeout(function () {
+      if (!window.__whaleReady) failTide('STILL SUMMONING. IF THIS PERSISTS, CHECK WEBGL2 AND NETWORK ACCESS TO cdn.jsdelivr.net, THEN RELOAD.');
+    }, 18000);
+  })();
+</script>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const TAU = Math.PI * 2;
+const clamp01 = (v) => v < 0 ? 0 : (v > 1 ? 1 : v);
+const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const damp = (cur, target, lambda, dt) => cur + (target - cur) * (1 - Math.exp(-lambda * dt));
+const angleDelta = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+const dampAngle = (cur, target, lambda, dt) => cur + angleDelta(cur, target) * (1 - Math.exp(-lambda * dt));
+const rand = (a, b) => a + Math.random() * (b - a);
+const randSign = () => Math.random() < 0.5 ? -1 : 1;
+const hash2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123; return s - Math.floor(s); };
+const formatClock = (t) => {
+  const m = Math.floor(t / 60), s = Math.floor(t % 60);
+  return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+};
+
+// ---------------------------------------------------------------------------
+// DOM and boot
+// ---------------------------------------------------------------------------
+const canvas = document.getElementById('scene');
+const loadingEl = document.getElementById('loading');
+const loadingText = document.getElementById('loadingText');
+const brandMarkEl = document.getElementById('brandMark');
+const toastEl = document.getElementById('toast');
+const statusModeEl = document.getElementById('statusMode');
+const pixelLabelEl = document.getElementById('pixelLabel');
+const soundLabelEl = document.getElementById('soundLabel');
+const btnBreach = document.getElementById('btnBreach');
+const btnSpout = document.getElementById('btnSpout');
+const btnPixel = document.getElementById('btnPixel');
+const btnSound = document.getElementById('btnSound');
+const hudReveal = document.getElementById('hudReveal');
+const moodPills = Array.from(document.querySelectorAll('.mood-pill'));
+
+let audioUnlockedAtBoot = false;
+
+function showBrandMark() {
+  if (!brandMarkEl) return;
+  const rows = [
+    '.......bbbb.........',
+    '.....bbbbbbbb...bb..',
+    '...bbbbbbbbbbb..bbb.',
+    '..bbbbbbbbbbbbb..bb.',
+    '.bbbbebbbbbbbbb..bb.',
+    'bbmbbbbbbbbbbbbbbbbb',
+    'bbbbbbbbbbbbbbb..bb.',
+    '.bbbbbbbbbbbbbb..bb.',
+    '..bbbbbbbbbbbb..bb..',
+    '...wwwwwwwwww.......',
+    '....wwwwwwww........',
+    '.....wwwwww.........',
+    '......wwww..........'
+  ];
+  const colors = { b: '#4D6BFE', w: '#F2F8FF', e: '#07183F', m: '#1B2F7A' };
+  let rects = '';
+  for (let y = 0; y < rows.length; y++) {
+    for (let x = 0; x < rows[y].length; x++) {
+      const c = colors[rows[y][x]];
+      if (c) rects += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + c + '"/>';
+    }
+  }
+  brandMarkEl.innerHTML = '<svg viewBox="0 0 20 13" shape-rendering="crispEdges" aria-hidden="true">' + rects + '</svg>';
+}
+showBrandMark();
+
+function showLoadingFailure(message) {
+  if (loadingEl && !window.__whaleReady) {
+    loadingEl.classList.remove('hidden');
+    loadingEl.classList.add('failed');
+    if (loadingText) loadingText.textContent = message;
+  }
+}
+
+let gl = null;
+try {
+  gl = canvas.getContext('webgl2', {
+    alpha: false, antialias: false, depth: true, stencil: false,
+    premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance'
+  });
+} catch (err) {
+  gl = null;
+}
+if (!gl) {
+  showLoadingFailure('WEBGL2 IS REQUIRED. THIS TIDE NEEDS A WEBGL2 CAPABLE BROWSER AND HARDWARE ACCELERATION. RELOAD WHEN READY.');
+  throw new Error('WebGL2 context unavailable');
+}
+
+const renderer = new THREE.WebGLRenderer({
+  canvas: canvas, context: gl, antialias: false, alpha: false,
+  powerPreference: 'high-performance', stencil: false
+});
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.autoClear = true;
+renderer.shadowMap.enabled = false;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / Math.max(1, window.innerHeight), 0.18, 2400);
+camera.position.set(11.2, 3.6, 17.8);
+scene.add(camera);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+controls.enablePan = false;
+controls.rotateSpeed = 0.55;
+controls.zoomSpeed = 0.75;
+controls.minDistance = 7.0;
+controls.maxDistance = 38.0;
+controls.minPolarAngle = 0.22;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.target.set(0, 0.35, 0);
+controls.update();
+
+const timer = new THREE.Timer();
+timer.connect(document);
+
+canvas.addEventListener('webglcontextlost', (event) => {
+  event.preventDefault();
+  showLoadingFailure('THE WEBGL CONTEXT WAS LOST. RELOAD TO SUMMON THE TIDE AGAIN.');
+});
+
+let toastTimeout = 0;
+function showToast(message) {
+  if (!toastEl) return;
+  toastEl.textContent = message;
+  toastEl.classList.add('show');
+  window.clearTimeout(toastTimeout);
+  toastTimeout = window.setTimeout(() => toastEl.classList.remove('show'), 1750);
+}
+
+// ---------------------------------------------------------------------------
+// Mood definitions
+// ---------------------------------------------------------------------------
+const MOOD_DEFS = [
+  {
+    id: 'azure-noon', name: 'AZURE NOON', short: 'AZURE NOON',
+    zenith: '#1E6BFF', horizon: '#9EE8FF', sun: '#FFFDF2', sunElev: 28, sunAz: -35,
+    deep: '#07255C', mid: '#0E5CAD', sss: '#1AF0D8', foam: '#F5FBFF',
+    night: 0.0, exposure: 1.00, sunPower: 1.24, discBoost: 4.4, specPower: 2.1,
+    outline: [0.008, 0.022, 0.070]
+  },
+  {
+    id: 'golden-hour', name: 'GOLDEN HOUR', short: 'GOLDEN HOUR',
+    zenith: '#2B235A', horizon: '#FF8E53', sun: '#FFD166', sunElev: 11, sunAz: -35,
+    deep: '#091B3A', mid: '#17466E', sss: '#2EE6A8', foam: '#FFE8C2',
+    night: 0.0, exposure: 1.02, sunPower: 1.32, discBoost: 4.2, specPower: 2.5,
+    outline: [0.055, 0.016, 0.072]
+  },
+  {
+    id: 'bioluminescent', name: 'BIOLUMINESCENT', short: 'BIOLUMINESCENT',
+    zenith: '#050816', horizon: '#102542', sun: '#C7E2FF', sunElev: 22, sunAz: -35,
+    deep: '#030B1B', mid: '#07223B', sss: '#00F5D4', foam: '#80FFEA',
+    night: 1.0, exposure: 1.14, sunPower: 0.58, discBoost: 3.2, specPower: 1.7,
+    outline: [0.0, 0.014, 0.028]
+  }
+];
+
+function makeMoodTarget(def) {
+  return {
+    zenith: new THREE.Color(def.zenith),
+    horizon: new THREE.Color(def.horizon),
+    sun: new THREE.Color(def.sun),
+    deep: new THREE.Color(def.deep),
+    mid: new THREE.Color(def.mid),
+    sss: new THREE.Color(def.sss),
+    foam: new THREE.Color(def.foam),
+    sunElev: THREE.MathUtils.degToRad(def.sunElev),
+    sunAz: THREE.MathUtils.degToRad(def.sunAz),
+    night: def.night,
+    exposure: def.exposure,
+    sunPower: def.sunPower,
+    discBoost: def.discBoost,
+    specPower: def.specPower,
+    outline: new THREE.Vector3().fromArray(def.outline)
+  };
+}
+
+const moodTargets = MOOD_DEFS.map(makeMoodTarget);
+const moodState = {
+  zenith: moodTargets[0].zenith.clone(),
+  horizon: moodTargets[0].horizon.clone(),
+  sun: moodTargets[0].sun.clone(),
+  deep: moodTargets[0].deep.clone(),
+  mid: moodTargets[0].mid.clone(),
+  sss: moodTargets[0].sss.clone(),
+  foam: moodTargets[0].foam.clone(),
+  sunElev: moodTargets[0].sunElev,
+  sunAz: moodTargets[0].sunAz,
+  night: moodTargets[0].night,
+  exposure: moodTargets[0].exposure,
+  sunPower: moodTargets[0].sunPower,
+  discBoost: moodTargets[0].discBoost,
+  specPower: moodTargets[0].specPower,
+  outline: moodTargets[0].outline.clone(),
+  target: moodTargets[0],
+  index: 0
+};
+const MOOD_FADE_LAMBDA = 3.8;
+
+const sunDir = new THREE.Vector3(0, 1, 0);
+function refreshSunDir() {
+  const ce = Math.cos(moodState.sunElev);
+  sunDir.set(ce * Math.sin(moodState.sunAz), Math.sin(moodState.sunElev), -ce * Math.cos(moodState.sunAz));
+  sunDir.normalize();
+}
+refreshSunDir();
+
+function updateMood(dt) {
+  const a = 1 - Math.exp(-MOOD_FADE_LAMBDA * dt);
+  const t = moodState.target;
+  moodState.zenith.lerp(t.zenith, a);
+  moodState.horizon.lerp(t.horizon, a);
+  moodState.sun.lerp(t.sun, a);
+  moodState.deep.lerp(t.deep, a);
+  moodState.mid.lerp(t.mid, a);
+  moodState.sss.lerp(t.sss, a);
+  moodState.foam.lerp(t.foam, a);
+  moodState.outline.lerp(t.outline, a);
+  moodState.sunElev += (t.sunElev - moodState.sunElev) * a;
+  moodState.sunAz += (t.sunAz - moodState.sunAz) * a;
+  moodState.night += (t.night - moodState.night) * a;
+  moodState.exposure += (t.exposure - moodState.exposure) * a;
+  moodState.sunPower += (t.sunPower - moodState.sunPower) * a;
+  moodState.discBoost += (t.discBoost - moodState.discBoost) * a;
+  moodState.specPower += (t.specPower - moodState.specPower) * a;
+  refreshSunDir();
+}
+
+function setMood(index, silent) {
+  index = clamp(index | 0, 0, MOOD_DEFS.length - 1);
+  if (index === moodState.index) return;
+  moodState.index = index;
+  moodState.target = moodTargets[index];
+  document.body.dataset.mood = String(index);
+  for (let i = 0; i < moodPills.length; i++) {
+    moodPills[i].setAttribute('aria-pressed', i === index ? 'true' : 'false');
+  }
+  if (!silent) showToast('MOOD // ' + MOOD_DEFS[index].name);
+}
+
+// ---------------------------------------------------------------------------
+// Shared uniforms and ocean wave model
+// ---------------------------------------------------------------------------
+const WAVE_DEFS = [
+  { angle: 28, length: 36.0, amp: 0.58, steep: 0.17, phase: 0.00 },
+  { angle: 104, length: 23.0, amp: 0.36, steep: 0.15, phase: 0.90 },
+  { angle: 78, length: 12.5, amp: 0.22, steep: 0.13, phase: 2.10 },
+  { angle: -10, length: 8.2, amp: 0.15, steep: 0.11, phase: 4.30 },
+  { angle: 145, length: 4.7, amp: 0.085, steep: 0.08, phase: 0.70 },
+  { angle: 48, length: 3.1, amp: 0.05, steep: 0.06, phase: 3.30 }
+];
+const OCEAN_GRAVITY = 9.81;
+const WAVES = WAVE_DEFS.map((def) => {
+  const a = THREE.MathUtils.degToRad(def.angle);
+  const dx = Math.sin(a), dz = Math.cos(a);
+  const k = TAU / def.length;
+  const omega = Math.sqrt(OCEAN_GRAVITY * k);
+  const Q = def.steep / (k * def.amp);
+  return { dx, dz, amp: def.amp, k, omega, phase: def.phase, Q, steep: def.steep };
+});
+const WAVE_SUM_AMP = WAVES.reduce((sum, w) => sum + w.amp, 0);
+const WAVE_SUM_STEEP = WAVES.reduce((sum, w) => sum + w.steep, 0);
+const waveA = WAVES.map((w) => new THREE.Vector4(w.dx, w.dz, w.amp, w.k));
+const waveB = WAVES.map((w) => new THREE.Vector4(w.Q, w.omega, w.phase, 0));
+
+const shared = {
+  uTime: { value: 0 },
+  uSunDir: { value: sunDir },
+  uSunColor: { value: moodState.sun },
+  uSkyZenith: { value: moodState.zenith },
+  uSkyHorizon: { value: moodState.horizon },
+  uDeepColor: { value: moodState.deep },
+  uShallowColor: { value: moodState.mid },
+  uSSSColor: { value: moodState.sss },
+  uFoamColor: { value: moodState.foam },
+  uNight: { value: moodState.night },
+  uSunPower: { value: moodState.sunPower },
+  uSunDiscBoost: { value: moodState.discBoost },
+  uSpecPower: { value: moodState.specPower },
+  uWaveA: { value: waveA },
+  uWaveB: { value: waveB },
+  uWaveSumA: { value: WAVE_SUM_AMP }
+};
+function withShared(extra) {
+  const uniforms = {};
+  for (const key in shared) uniforms[key] = shared[key];
+  if (extra) for (const key in extra) uniforms[key] = extra[key];
+  return uniforms;
+}
+
+const FLAT_SAMPLE = { height: 0, normal: new THREE.Vector3(0, 1, 0), crestFactor: 0.5 };
+function sampleOcean(x, z, t, out) {
+  if (!out) out = { height: 0, normal: new THREE.Vector3(0, 1, 0), crestFactor: 0.5 };
+  let dx = 0, dz = 0;
+  for (let i = 0; i < WAVES.length; i++) {
+    const w = WAVES[i];
+    const ph = w.k * (w.dx * x + w.dz * z) - w.omega * t + w.phase;
+    const c = Math.cos(ph);
+    dx += w.Q * w.amp * w.dx * c;
+    dz += w.Q * w.amp * w.dz * c;
+  }
+  const bx = x - dx;
+  const bz = z - dz;
+  let h = 0;
+  // Tangent of the displaced surface: d/dx and d/dz of the Gerstner parametrisation.
+  let ax = 0, ay = 0, az = 1; // dP/dz
+  let bxv = 1, byv = 0, bzv = 0; // dP/dx
+  for (let i = 0; i < WAVES.length; i++) {
+    const w = WAVES[i];
+    const ph = w.k * (w.dx * bx + w.dz * bz) - w.omega * t + w.phase;
+    const s = Math.sin(ph);
+    const c = Math.cos(ph);
+    const kA = w.k * w.amp;
+    const qkA = w.Q * kA;
+    h += w.amp * s;
+    ay += kA * w.dz * c;
+    ax -= qkA * w.dx * w.dz * s;
+    az -= qkA * w.dz * w.dz * s;
+    byv += kA * w.dx * c;
+    bxv -= qkA * w.dx * w.dx * s;
+    bzv -= qkA * w.dx * w.dz * s;
+  }
+  const nx = ay * bzv - az * byv;
+  const ny = az * bxv - ax * bzv;
+  const nz = ax * byv - ay * bxv;
+  let inv = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz || 1);
+  out.height = h;
+  if (!out.normal) out.normal = new THREE.Vector3(0, 1, 0);
+  out.normal.set(nx * inv, ny * inv, nz * inv);
+  out.crestFactor = clamp01(h / WAVE_SUM_AMP * 0.5 + 0.5);
+  return out;
+}
+
+// Reusable ocean probes
+const oceanProbe = { height: 0, normal: new THREE.Vector3(0, 1, 0), crestFactor: 0.5 };
+const oceanProbeCam = { height: 0, normal: new THREE.Vector3(0, 1, 0), crestFactor: 0.5 };
+const oceanProbeCam2 = { height: 0, normal: new THREE.Vector3(0, 1, 0), crestFactor: 0.5 };
+const oceanProbeFx = { height: 0, normal: new THREE.Vector3(0, 1, 0), crestFactor: 0.5 };
+const oceanProbeP = { height: 0, normal: new THREE.Vector3(0, 1, 0), crestFactor: 0.5 };
+const oceanProbeB = { height: 0, normal: new THREE.Vector3(0, 1, 0), crestFactor: 0.5 };
+
+// ---------------------------------------------------------------------------
+// Small reusable scratch objects
+// ---------------------------------------------------------------------------
+const _v1 = new THREE.Vector3();
+const _v2 = new THREE.Vector3();
+const _v3 = new THREE.Vector3();
+const _v4 = new THREE.Vector3();
+const _v5 = new THREE.Vector3();
+const _v6 = new THREE.Vector3();
+const _v7 = new THREE.Vector3();
+const _v8 = new THREE.Vector3();
+const _q1 = new THREE.Quaternion();
+const _q2 = new THREE.Quaternion();
+const _q3 = new THREE.Quaternion();
+const _quat = new THREE.Quaternion();
+const _mat4 = new THREE.Matrix4();
+const _mat4b = new THREE.Matrix4();
+const _color = new THREE.Color();
+const _color2 = new THREE.Color();
+const X_AXIS = new THREE.Vector3(1, 0, 0);
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
+const UP = new THREE.Vector3(0, 1, 0);
+const ZERO_MATRIX = new THREE.Matrix4().makeScale(0, 0, 0);
+// ---------------------------------------------------------------------------
+// Sky dome
+// ---------------------------------------------------------------------------
+const skyVertexShader = `
+varying vec3 vDir;
+void main() {
+  vDir = normalize(position);
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mv;
+}
+`;
+
+const skyFragmentShader = `
+uniform float uTime;
+uniform float uNight;
+uniform float uSunPower;
+uniform float uSunDiscBoost;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+uniform vec3 uSkyZenith;
+uniform vec3 uSkyHorizon;
+varying vec3 vDir;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float valueNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash21(i);
+  float b = hash21(i + vec2(1.0, 0.0));
+  float c = hash21(i + vec2(0.0, 1.0));
+  float d = hash21(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+vec3 horizonHazeAt(vec2 dirXZ) {
+  vec2 d2 = normalize(dirXZ + vec2(0.00001));
+  vec2 s2 = normalize(uSunDir.xz + vec2(0.00001));
+  float az = max(dot(d2, s2), 0.0);
+  vec3 col = uSkyHorizon * 1.16;
+  col += uSunColor * pow(az, 5.0) * mix(0.28, 0.08, uNight);
+  return col;
+}
+
+void main() {
+  vec3 d = normalize(vDir);
+  float h = clamp(d.y, 0.0, 1.0);
+
+  // Stepped zenith to horizon gradient with a soft blend to keep the pixel art readable.
+  float hStep = floor(h * 22.0) / 22.0;
+  float hMix = mix(h, hStep, 0.38);
+  vec3 col = mix(horizonHazeAt(d.xz), uSkyZenith, pow(hMix, 0.56));
+  col = mix(col, uSkyZenith, smoothstep(0.62, 1.0, h) * 0.28);
+
+  // Below the horizon only the haze matters. The ocean and far skirt cover this band.
+  float below = smoothstep(0.0, 0.035, -d.y);
+  col = mix(col, horizonHazeAt(d.xz), below);
+
+  if (d.y > 0.0) {
+    float sunDot = max(dot(d, uSunDir), 0.0);
+
+    // Crisp square stars, twinkling at night.
+    vec2 starUV = vec2(atan(d.x, d.z) / 6.2831853, asin(clamp(d.y, -1.0, 1.0)) / 3.14159265);
+    vec2 starG = starUV * vec2(230.0, 115.0);
+    vec2 starId = floor(starG);
+    vec2 starF = fract(starG) - 0.5;
+    float sr = hash21(starId + 7.7);
+    float star = step(0.985, sr) * step(abs(starF.x), 0.18) * step(abs(starF.y), 0.18);
+    float tw = 0.58 + 0.42 * sin(uTime * (1.0 + sr * 4.0) + sr * 37.0);
+    float starFade = smoothstep(0.01, 0.09, d.y);
+    col += vec3(0.72, 0.86, 1.0) * star * tw * starFade * 1.55 * uNight;
+
+    // A faint pixel strata of galactic light.
+    float mwBand = exp(-pow((d.y - 0.40 - 0.12 * sin(d.x * 2.0 + d.z * 1.3)) * 3.1, 2.0));
+    float mwNoise = valueNoise(floor(starUV * vec2(74.0, 38.0)) * 1.31);
+    float mw = mwBand * smoothstep(0.42, 0.78, mwNoise) * smoothstep(0.02, 0.12, d.y);
+    col += vec3(0.075, 0.13, 0.27) * mw * uNight * 0.70;
+
+    // Sun and moon halo.
+    vec3 halo = uSunColor * (pow(sunDot, 260.0) * 0.42 + pow(sunDot, 36.0) * 0.10);
+    col += halo * mix(1.0, 0.42, uNight) * max(uSunPower, 0.2);
+
+    // Pixel disc in local angular coordinates around the sun or moon.
+    vec3 sRight = normalize(cross(vec3(0.0, 1.0, 0.0), uSunDir) + vec3(0.00001));
+    vec3 sUp = cross(uSunDir, sRight);
+    float facing = step(0.0, dot(d, uSunDir));
+    vec2 sp = vec2(dot(d, sRight), dot(d, sUp));
+    float cellSize = 0.0052;
+    vec2 sq = (floor(sp / cellSize) + 0.5) * cellSize;
+    float discRadius = mix(0.050, 0.040, uNight);
+    float discEdge = length(sq) - discRadius;
+    float facingSoft = smoothstep(0.0, 0.002, dot(d, uSunDir));
+    float disc = (1.0 - smoothstep(-0.0020, 0.0020, discEdge)) * facingSoft;
+    float moonNoise = valueNoise(floor(sp / (cellSize * 0.82)) * 0.61 + vec2(2.4, 5.9));
+    float moonShade = mix(0.72, 1.0, step(0.48, moonNoise));
+    disc *= mix(1.0, moonShade, uNight);
+    vec3 discCol = uSunColor * uSunDiscBoost;
+    col = mix(col, discCol, disc);
+
+    // Two-tone quantized cloud bands near the horizon.
+    vec2 sdirXZ = normalize(uSunDir.xz + vec2(0.00001));
+    float persp = 1.0 / (0.28 + d.y * 1.35);
+    vec2 cp = d.xz * persp;
+    float scroll = uTime * 0.012;
+    vec2 c1 = cp * vec2(0.95, 1.30) + vec2(scroll, scroll * 0.35);
+    vec2 c1q = floor(c1 * 9.0) / 9.0;
+    float n1 = valueNoise(c1q * 2.15 + vec2(2.3, 5.7));
+    float n2 = valueNoise(c1q * 4.5 + vec2(-uTime * 0.030, 6.1));
+    float cloudField = n1 * 0.74 + n2 * 0.38 + 0.05;
+    float bandMask = smoothstep(0.012, 0.075, d.y) * (1.0 - smoothstep(0.34, 0.62, d.y));
+    float cloudMask = smoothstep(0.655, 0.735, cloudField) * bandMask;
+
+    float lightSample = valueNoise((c1q + sdirXZ * 0.11) * 2.15 + vec2(2.3, 5.7));
+    float litT = clamp((n1 - lightSample) * 3.6 + 0.52, 0.0, 1.0);
+    litT = floor(clamp(litT + (n2 - 0.5) * 0.30, 0.0, 1.0) * 2.0) / 2.0;
+    float lit = step(0.5, litT + 0.25);
+    vec3 shadeCol = mix(uSkyZenith, uSkyHorizon, 0.18) * mix(0.45, 0.28, uNight);
+    vec3 litCol = mix(uSkyHorizon, uSunColor, 0.35) * mix(0.95, 0.68, uNight);
+    vec3 cloudCol = mix(shadeCol, litCol, lit);
+    cloudMask *= 1.0 - 0.22 * smoothstep(0.9, 0.998, dot(d, uSunDir));
+    col = mix(col, cloudCol, cloudMask * 0.86);
+  }
+
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+const skyMaterial = new THREE.ShaderMaterial({
+  uniforms: withShared({
+    uSunPower: shared.uSunPower,
+    uSunDiscBoost: shared.uSunDiscBoost
+  }),
+  vertexShader: skyVertexShader,
+  fragmentShader: skyFragmentShader,
+  side: THREE.BackSide,
+  depthTest: false,
+  depthWrite: false,
+  toneMapped: false
+});
+skyMaterial.uniforms.uTime = shared.uTime;
+skyMaterial.uniforms.uSunDir = shared.uSunDir;
+skyMaterial.uniforms.uSunColor = shared.uSunColor;
+skyMaterial.uniforms.uSkyZenith = shared.uSkyZenith;
+skyMaterial.uniforms.uSkyHorizon = shared.uSkyHorizon;
+skyMaterial.uniforms.uNight = shared.uNight;
+
+const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 72, 44), skyMaterial);
+skyMesh.scale.setScalar(1250);
+skyMesh.frustumCulled = false;
+skyMesh.renderOrder = -1000;
+skyMesh.position.copy(camera.position);
+scene.add(skyMesh);
+// ---------------------------------------------------------------------------
+// Ocean
+// ---------------------------------------------------------------------------
+const RIPPLE_COUNT = 24;
+const rippleRing = [];
+for (let i = 0; i < RIPPLE_COUNT; i++) rippleRing.push(new THREE.Vector4(0, 0, -100, 0));
+let rippleCursor = 0;
+function spawnRipple(x, z, birthTime, strength) {
+  const r = rippleRing[rippleCursor];
+  r.set(x, z, birthTime, strength);
+  rippleCursor = (rippleCursor + 1) % RIPPLE_COUNT;
+  return r;
+}
+
+const oceanVertexShader = `
+uniform vec4 uWaveA[6];
+uniform vec4 uWaveB[6];
+uniform vec4 uRipples[24];
+uniform vec2 uAnchor;
+uniform float uTime;
+uniform float uWaveSumA;
+
+varying vec3 vWorldPos;
+varying vec2 vRippleXZ;
+varying vec3 vNormal;
+varying float vWaveHeight;
+varying float vHeightNorm;
+
+void main() {
+  vec2 base = position.xz + uAnchor;
+  float h = 0.0;
+  vec2 disp = vec2(0.0);
+  vec3 tX = vec3(1.0, 0.0, 0.0);
+  vec3 tZ = vec3(0.0, 0.0, 1.0);
+
+  for (int i = 0; i < 6; i++) {
+    vec4 wa = uWaveA[i];
+    vec4 wb = uWaveB[i];
+    vec2 dir = wa.xy;
+    float amp = wa.z;
+    float k = wa.w;
+    float phase = k * dot(dir, base) - wb.y * uTime + wb.z;
+    float s = sin(phase);
+    float c = cos(phase);
+    h += amp * s;
+    disp += dir * (wb.x * amp * c);
+    float kA = k * amp;
+    float qkA = wb.x * kA;
+    tX.y += kA * dir.x * c;
+    tX.x -= qkA * dir.x * dir.x * s;
+    tX.z -= qkA * dir.x * dir.y * s;
+    tZ.y += kA * dir.y * c;
+    tZ.x -= qkA * dir.x * dir.y * s;
+    tZ.z -= qkA * dir.y * dir.y * s;
+  }
+
+  vec2 wp = base + disp;
+
+  float rh = 0.0;
+  for (int j = 0; j < 24; j++) {
+    vec4 rp = uRipples[j];
+    float strength = rp.w;
+    if (strength <= 0.0005) continue;
+    float age = uTime - rp.z;
+    if (age <= 0.0 || age > 4.5) continue;
+    vec2 dv = wp - rp.xy;
+    float dist = length(dv);
+    float env = exp(-dist * 0.20) * exp(-age * 0.82) * smoothstep(0.0, 0.07, age);
+    rh += sin(dist * 3.6 - age * 12.0) * env * strength * 0.55;
+  }
+
+  vec3 finalPos = vec3(wp.x, h + rh, wp.y);
+  vWorldPos = finalPos;
+  vRippleXZ = wp;
+  vWaveHeight = h;
+  vHeightNorm = h / max(uWaveSumA, 0.001);
+  vNormal = normalize(cross(tZ, tX));
+
+  gl_Position = projectionMatrix * viewMatrix * vec4(finalPos, 1.0);
+}
+`;
+
+const oceanFragmentShader = `
+uniform vec4 uRipples[24];
+uniform float uTime;
+uniform float uNight;
+uniform float uSunPower;
+uniform float uSpecPower;
+uniform float uSpecGain;
+uniform float uOceanOpacity;
+uniform float uWaveSumA;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+uniform vec3 uSkyZenith;
+uniform vec3 uSkyHorizon;
+uniform vec3 uDeepColor;
+uniform vec3 uShallowColor;
+uniform vec3 uSSSColor;
+uniform vec3 uFoamColor;
+uniform vec4 uSplash;
+uniform vec4 uWhaleFoam;
+uniform vec3 uAnchorVec;
+
+varying vec3 vWorldPos;
+varying vec2 vRippleXZ;
+varying vec3 vNormal;
+varying float vWaveHeight;
+varying float vHeightNorm;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float valueNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash21(i);
+  float b = hash21(i + vec2(1.0, 0.0));
+  float c = hash21(i + vec2(0.0, 1.0));
+  float d = hash21(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+vec3 noiseD(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  vec2 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+  float a = hash21(i);
+  float b = hash21(i + vec2(1.0, 0.0));
+  float c = hash21(i + vec2(0.0, 1.0));
+  float d = hash21(i + vec2(1.0, 1.0));
+  float k1 = b - a;
+  float k2 = c - a;
+  float k4 = a - b - c + d;
+  float v = a + k1 * u.x + k2 * u.y + k4 * u.x * u.y;
+  vec2 grad = du * vec2(k1 + k4 * u.y, k2 + k4 * u.x);
+  return vec3(v, grad);
+}
+
+vec2 microGrad(vec2 p, float t) {
+  mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+  vec2 p1 = rot * p * 0.85 + vec2(t * 0.15, t * 0.09);
+  vec3 n1 = noiseD(p1);
+  vec2 p2 = rot * p * 2.35 + vec2(11.3, 4.7) + vec2(-t * 0.22, t * 0.16);
+  vec3 n2 = noiseD(p2);
+  vec2 g = transpose(rot) * (n1.yz * (0.85 * 0.20) + n2.yz * (2.35 * 0.065));
+  return g;
+}
+
+vec3 horizonHazeAt(vec2 dirXZ) {
+  vec2 d2 = normalize(dirXZ + vec2(0.00001));
+  vec2 s2 = normalize(uSunDir.xz + vec2(0.00001));
+  float az = max(dot(d2, s2), 0.0);
+  vec3 col = uSkyHorizon * 1.16;
+  col += uSunColor * pow(az, 5.0) * mix(0.28, 0.08, uNight);
+  return col;
+}
+
+vec3 skyReflect(vec3 dir) {
+  float h = clamp(dir.y, 0.0, 1.0);
+  vec3 c = mix(horizonHazeAt(dir.xz), uSkyZenith, pow(h, 0.56));
+  float sd = max(dot(dir, uSunDir), 0.0);
+  c += uSunColor * (pow(sd, 260.0) * 0.30 + pow(sd, 36.0) * 0.045) * mix(1.0, 0.42, uNight) * max(uSunPower, 0.2);
+  return c;
+}
+
+void main() {
+  vec3 baseN = normalize(vNormal);
+  vec2 totalGrad = -baseN.xz / max(baseN.y, 0.001);
+
+  // Ripples: same spring field as the vertex displacement, with analytic gradient.
+  vec2 rippleGrad = vec2(0.0);
+  float rippleFoam = 0.0;
+  for (int i = 0; i < 24; i++) {
+    vec4 rp = uRipples[i];
+    float strength = rp.w;
+    if (strength <= 0.0005) continue;
+    float age = uTime - rp.z;
+    if (age <= 0.0 || age > 4.5) continue;
+    vec2 dv = vRippleXZ - rp.xy;
+    float dist = length(dv) + 0.0001;
+    float env = exp(-dist * 0.20) * exp(-age * 0.82) * smoothstep(0.0, 0.07, age);
+    float phase = dist * 3.6 - age * 12.0;
+    float s = sin(phase);
+    float c = cos(phase);
+    rippleGrad += (dv / dist) * (c * 3.6 - s * 0.20) * env * strength * 0.55;
+    float front = age * 2.5;
+    float ringWidth = 0.35 + age * 0.11;
+    rippleFoam += exp(-pow((dist - front) / ringWidth, 2.0)) * strength * exp(-age * 0.90);
+    rippleFoam += strength * exp(-dist * 0.55) * exp(-age * 1.60) * 0.45;
+  }
+
+  float zoneFoam = 0.0;
+  if (uSplash.w > 0.001) {
+    float ds = length(vRippleXZ - uSplash.xy);
+    zoneFoam += (1.0 - smoothstep(uSplash.z * 0.30, uSplash.z, ds)) * uSplash.w;
+  }
+  if (uWhaleFoam.w > 0.001) {
+    float dw = length(vRippleXZ - uWhaleFoam.xy);
+    zoneFoam += (1.0 - smoothstep(uWhaleFoam.z * 0.35, uWhaleFoam.z, dw)) * uWhaleFoam.w * 0.80;
+  }
+
+  vec2 foamCoord = vRippleXZ;
+  float fn1 = valueNoise(foamCoord * 1.85 + vec2(uTime * 0.11, -uTime * 0.075));
+  float fn2 = valueNoise(foamCoord * 4.60 + vec2(-uTime * 0.16, uTime * 0.12) + 7.3);
+  float fn3 = valueNoise(foamCoord * 9.50 + vec2(-uTime * 0.22, -uTime * 0.18) + 13.7);
+  float foamNoise = fn1 * 0.55 + fn2 * 0.28 + fn3 * 0.17;
+
+  vec2 micro = microGrad(vRippleXZ, uTime);
+  totalGrad += micro * 0.85 + rippleGrad;
+
+  vec3 N = normalize(vec3(-totalGrad.x, 1.0, -totalGrad.y));
+  vec3 V = normalize(cameraPosition - vWorldPos);
+  vec3 sunDir = normalize(uSunDir);
+  vec3 H = normalize(V + sunDir);
+  float NdotV = max(dot(N, V), 0.0);
+  float NdotL = max(dot(N, sunDir), 0.0);
+  float NdotH = max(dot(N, H), 0.0);
+  float VdotH = max(dot(V, H), 0.0);
+
+  float waveNorm = clamp(vHeightNorm, -1.0, 1.0);
+  float crest = smoothstep(0.26, 0.80, waveNorm + (foamNoise - 0.5) * 0.30);
+
+  float wakeField = rippleFoam * 0.95 + zoneFoam * 1.10;
+  float wakeFoam = smoothstep(0.22, 0.95, wakeField);
+  float foamField = crest * 0.90 + wakeField * 1.25;
+  float sponge = mix(0.55, 1.32, foamNoise);
+  float foamA = smoothstep(0.62, 0.70, foamField * sponge);
+  float foamB = smoothstep(0.93, 1.00, foamField * sponge);
+
+  float fres = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
+  vec3 R = reflect(-V, N);
+  R.y = max(R.y, 0.012);
+  vec3 refl = skyReflect(normalize(R));
+
+  float hMix = clamp(vHeightNorm * 0.5 + 0.5, 0.0, 1.0);
+  vec3 body = mix(uDeepColor, uShallowColor, 0.16 + 0.62 * hMix);
+  body *= 0.94 + 0.12 * waveNorm;
+  vec3 col = mix(body, refl, clamp(fres, 0.0, 1.0));
+
+  // Crest transmission and subsurface glow.
+  float transView = pow(clamp(dot(V, normalize(N * 0.5 - sunDir)), 0.0, 1.0), 3.0);
+  vec3 sss = uSSSColor * (transView * (0.35 + 0.65 * crest) * 1.30 + crest * 0.10);
+  sss *= 0.75 + 0.45 * uSunPower;
+  col += sss;
+
+  // Specular: broad GGX shoulder plus narrow Blinn glitter.
+  float rough = 0.13;
+  float a2 = rough * rough * rough * rough;
+  float denom = NdotH * NdotH * (a2 - 1.0) + 1.0;
+  float D = a2 / (3.14159265 * denom * denom + 0.0000001);
+  float Fh = 0.02 + 0.98 * pow(1.0 - VdotH, 5.0);
+  float specBlinn = pow(NdotH, 1350.0) * 24.0 + pow(NdotH, 200.0) * 0.40;
+  float specRaw = specBlinn + D * Fh * NdotL * 0.0010;
+  specRaw *= smoothstep(0.0, 0.20, NdotL) * uSunPower * (0.45 + 0.55 * uSpecPower) * uSpecGain;
+  specRaw = min(specRaw, 12.0);
+  specRaw = floor(specRaw * 6.0 + 0.5) / 6.0;
+  col += uSunColor * specRaw;
+
+  vec3 foamDeep = uFoamColor * mix(0.78, 1.02, uNight) + uShallowColor * 0.20;
+  vec3 foamBright = uFoamColor * mix(1.18, 1.48, uNight) + uSSSColor * mix(0.08, 0.95, uNight);
+  col = mix(col, foamDeep, foamA);
+  col = mix(col, foamBright, foamB);
+
+  vec3 wakeGlow = uSSSColor * uNight * (wakeFoam * 1.85 + foamB * 0.35) * mix(0.75, 1.25, foamNoise);
+  col += wakeGlow;
+
+  vec2 hdir = vWorldPos.xz - cameraPosition.xz;
+  float camDist = length(vWorldPos - cameraPosition);
+  float radial = length(vWorldPos.xz - uAnchorVec.xz);
+  float fog = 1.0 - exp(-camDist * 0.0068);
+  float edge = smoothstep(96.0, 110.0, radial);
+  vec3 haze = horizonHazeAt(hdir);
+  col = mix(col, haze, clamp(max(fog, edge), 0.0, 1.0));
+
+  // The surface stays glassy at steep angles so the whale and bubbles can be
+  // read below the waterline, while grazing angles keep their bright sheen.
+  float grazing = smoothstep(0.82, 0.995, 1.0 - NdotV);
+  float alpha = mix(uOceanOpacity, 0.985, grazing);
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+const OCEAN_SURFACE_OPACITY = 0.80;
+const OCEAN_DIVE_OPACITY = 0.46;
+const oceanMaterial = new THREE.ShaderMaterial({
+  uniforms: withShared({
+    uSunPower: shared.uSunPower,
+    uSpecPower: shared.uSpecPower,
+    uOceanOpacity: { value: OCEAN_SURFACE_OPACITY },
+    uSpecGain: { value: 0.16 },
+    uAnchor: { value: new THREE.Vector2(0, 0) },
+    uRipples: { value: rippleRing },
+    uSplash: { value: new THREE.Vector4(0, 0, 1, 0) },
+    uWhaleFoam: { value: new THREE.Vector4(0, 0, 1, 0) },
+    uAnchorVec: { value: new THREE.Vector3(0, 0, 0) }
+  }),
+  vertexShader: oceanVertexShader,
+  fragmentShader: oceanFragmentShader,
+  side: THREE.FrontSide,
+  transparent: true,
+  depthWrite: true,
+  toneMapped: false
+});
+oceanMaterial.uniforms.uWaveA = shared.uWaveA;
+oceanMaterial.uniforms.uWaveB = shared.uWaveB;
+oceanMaterial.uniforms.uTime = shared.uTime;
+oceanMaterial.uniforms.uWaveSumA = shared.uWaveSumA;
+oceanMaterial.uniforms.uSunDir = shared.uSunDir;
+oceanMaterial.uniforms.uSunColor = shared.uSunColor;
+oceanMaterial.uniforms.uSkyZenith = shared.uSkyZenith;
+oceanMaterial.uniforms.uSkyHorizon = shared.uSkyHorizon;
+oceanMaterial.uniforms.uDeepColor = shared.uDeepColor;
+oceanMaterial.uniforms.uShallowColor = shared.uShallowColor;
+oceanMaterial.uniforms.uSSSColor = shared.uSSSColor;
+oceanMaterial.uniforms.uFoamColor = shared.uFoamColor;
+oceanMaterial.uniforms.uNight = shared.uNight;
+
+const oceanGeometry = new THREE.PlaneGeometry(220, 220, 220, 220);
+oceanGeometry.rotateX(-Math.PI / 2);
+const oceanMesh = new THREE.Mesh(oceanGeometry, oceanMaterial);
+oceanMesh.frustumCulled = false;
+oceanMesh.renderOrder = 1;
+scene.add(oceanMesh);
+
+// A deep-water backing sits below the translucent surface. It keeps the sky
+// from showing through the glassy water and gives the whale a dark, legible
+// silhouette whenever it dives.
+const deepBackingMaterial = new THREE.MeshBasicMaterial({
+  color: 0x000000,
+  toneMapped: false,
+  fog: false,
+  depthWrite: true,
+  depthTest: true
+});
+const deepBacking = new THREE.Mesh(new THREE.PlaneGeometry(232, 232), deepBackingMaterial);
+deepBacking.rotation.x = -Math.PI / 2;
+deepBacking.position.y = -9;
+deepBacking.frustumCulled = false;
+deepBacking.renderOrder = -5;
+scene.add(deepBacking);
+
+// Cheap far sea skirt so the finite ocean never shows a visible edge.
+const farSeaFragmentShader = `
+uniform float uTime;
+uniform float uNight;
+uniform float uSunPower;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+uniform vec3 uSkyZenith;
+uniform vec3 uSkyHorizon;
+uniform vec3 uDeepColor;
+uniform vec3 uShallowColor;
+varying vec3 vWorld;
+
+vec3 horizonHazeAt(vec2 dirXZ) {
+  vec2 d2 = normalize(dirXZ + vec2(0.00001));
+  vec2 s2 = normalize(uSunDir.xz + vec2(0.00001));
+  float az = max(dot(d2, s2), 0.0);
+  vec3 col = uSkyHorizon * 1.16;
+  col += uSunColor * pow(az, 5.0) * mix(0.28, 0.08, uNight);
+  return col;
+}
+
+void main() {
+  vec3 V = normalize(cameraPosition - vWorld);
+  vec3 N = normalize(vec3(
+    sin(vWorld.x * 0.21 + uTime * 0.40) * 0.050 + sin(vWorld.z * 0.17 + uTime * 0.31) * 0.032,
+    1.0,
+    cos(vWorld.z * 0.19 + uTime * 0.35) * 0.050 + cos(vWorld.x * 0.13 - uTime * 0.40) * 0.032
+  ));
+  float NdotV = max(dot(N, V), 0.0);
+  float fres = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
+  vec3 R = reflect(-V, N);
+  R.y = max(R.y, 0.012);
+  float rh = clamp(R.y, 0.0, 1.0);
+  vec3 sky = mix(horizonHazeAt(R.xz), uSkyZenith, pow(rh, 0.56));
+  vec3 body = mix(uDeepColor, uShallowColor, 0.38) * 0.86;
+  vec3 col = mix(body, sky, fres);
+
+  vec3 H = normalize(V + normalize(uSunDir));
+  float sd = max(dot(N, normalize(uSunDir)), 0.0);
+  float spec = (pow(max(dot(N, H), 0.0), 420.0) * 3.2 + pow(max(dot(N, H), 0.0), 90.0) * 0.35);
+  col += uSunColor * spec * uSunPower * smoothstep(0.0, 0.22, sd);
+
+  vec2 hdir = vWorld.xz - cameraPosition.xz;
+  float radial = length(hdir) + 0.0001;
+  float camDist = length(vWorld - cameraPosition);
+  float fog = 1.0 - exp(-camDist * 0.014);
+  float seam = 1.0 - smoothstep(105.0, 150.0, radial);
+  vec3 haze = horizonHazeAt(hdir);
+  col = mix(col, haze, clamp(max(fog, seam), 0.0, 1.0));
+
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+const farSeaMaterial = new THREE.ShaderMaterial({
+  uniforms: withShared({}),
+  vertexShader: `
+    varying vec3 vWorld;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorld = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: farSeaFragmentShader,
+  side: THREE.FrontSide,
+  depthWrite: true,
+  depthTest: true,
+  toneMapped: false
+});
+farSeaMaterial.uniforms.uTime = shared.uTime;
+farSeaMaterial.uniforms.uNight = shared.uNight;
+farSeaMaterial.uniforms.uSunPower = shared.uSunPower;
+farSeaMaterial.uniforms.uSunDir = shared.uSunDir;
+farSeaMaterial.uniforms.uSunColor = shared.uSunColor;
+farSeaMaterial.uniforms.uSkyZenith = shared.uSkyZenith;
+farSeaMaterial.uniforms.uSkyHorizon = shared.uSkyHorizon;
+farSeaMaterial.uniforms.uDeepColor = shared.uDeepColor;
+farSeaMaterial.uniforms.uShallowColor = shared.uShallowColor;
+
+const farSeaGeometry = new THREE.RingGeometry(95, 1900, 160, 12);
+farSeaGeometry.rotateX(-Math.PI / 2);
+const farSeaMesh = new THREE.Mesh(farSeaGeometry, farSeaMaterial);
+farSeaMesh.position.y = -1.8;
+farSeaMesh.frustumCulled = false;
+farSeaMesh.renderOrder = -10;
+scene.add(farSeaMesh);
+
+// Ocean anchor smoothly follows the whale. Waves are evaluated in world space,
+// so the whole surface never slides while the plane recenters.
+const oceanAnchor = new THREE.Vector2(0, 0);
+function updateOceanAnchor(dt, targetX, targetZ, force) {
+  if (force) {
+    oceanAnchor.set(targetX, targetZ);
+  } else {
+    const a = 1 - Math.exp(-2.4 * dt);
+    oceanAnchor.x += (targetX - oceanAnchor.x) * a;
+    oceanAnchor.y += (targetZ - oceanAnchor.y) * a;
+  }
+  oceanMaterial.uniforms.uAnchor.value.copy(oceanAnchor);
+  oceanMaterial.uniforms.uAnchorVec.value.set(oceanAnchor.x, 0, oceanAnchor.y);
+  farSeaMesh.position.x = oceanAnchor.x;
+  farSeaMesh.position.z = oceanAnchor.y;
+  deepBacking.position.x = oceanAnchor.x;
+  deepBacking.position.z = oceanAnchor.y;
+  deepBackingMaterial.color.copy(shared.uDeepColor.value).multiplyScalar(.82);
+}
+// ---------------------------------------------------------------------------
+// Offscreen 300p style HDR pipeline and pixel composite
+// ---------------------------------------------------------------------------
+const PIXEL_PRESETS = [220, 300, 440];
+let pixelHeightIndex = 1;
+
+const postVertexShader = `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}
+`;
+
+const thresholdFragmentShader = `
+uniform sampler2D tLowRes;
+uniform vec2 uLowRes;
+uniform float uThreshold;
+varying vec2 vUv;
+
+float luma(vec3 c) {
+  return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+void main() {
+  vec2 base = floor(vUv * uLowRes);
+  vec2 inv = 1.0 / uLowRes;
+  vec3 acc = vec3(0.0);
+  for (int y = 0; y < 2; y++) {
+    for (int x = 0; x < 2; x++) {
+      vec2 uv = clamp((base + vec2(float(x), float(y)) + 0.5) * inv, vec2(0.0), vec2(1.0));
+      vec3 s = texture2D(tLowRes, uv).rgb;
+      float l = luma(s);
+      float w = smoothstep(uThreshold, uThreshold + 0.35, l);
+      acc += s * w;
+    }
+  }
+  gl_FragColor = vec4(acc * 0.25, 1.0);
+}
+`;
+
+const blurFragmentShader = `
+uniform sampler2D tInput;
+uniform vec2 uTexel;
+uniform vec2 uDirection;
+varying vec2 vUv;
+void main() {
+  vec2 off = uTexel * uDirection;
+  vec3 sum = texture2D(tInput, vUv).rgb * 0.2270270270;
+  sum += (texture2D(tInput, vUv + off * 1.3846153846).rgb + texture2D(tInput, vUv - off * 1.3846153846).rgb) * 0.3162162162;
+  sum += (texture2D(tInput, vUv + off * 3.2307692308).rgb + texture2D(tInput, vUv - off * 3.2307692308).rgb) * 0.0702702703;
+  gl_FragColor = vec4(sum, 1.0);
+}
+`;
+
+const compositeFragmentShader = `
+uniform sampler2D tLowRes;
+uniform sampler2D tDepth;
+uniform sampler2D tBloom;
+uniform vec2 uLowRes;
+uniform float uNear;
+uniform float uFar;
+uniform float uExposure;
+uniform float uBloomStrength;
+uniform vec3 uOutlineColor;
+varying vec2 vUv;
+
+const float bayer4x4[16] = float[16](
+   0.0,  8.0,  2.0, 10.0,
+  12.0,  4.0, 14.0,  6.0,
+   3.0, 11.0,  1.0,  9.0,
+  15.0,  7.0, 13.0,  5.0
+);
+
+float linearDepth(float z) {
+  float ndc = z * 2.0 - 1.0;
+  return (2.0 * uNear * uFar) / (uFar + uNear - ndc * (uFar - uNear));
+}
+
+vec3 aces(vec3 x) {
+  const float a = 2.51;
+  const float b = 0.03;
+  const float c = 2.43;
+  const float d = 0.59;
+  const float e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+
+vec3 toSRGB(vec3 c) {
+  return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+}
+
+void main() {
+  vec2 lowCoord = floor(vUv * uLowRes);
+  vec2 uv = (lowCoord + 0.5) / uLowRes;
+  vec2 texel = 1.0 / uLowRes;
+
+  vec3 sceneCol = texture2D(tLowRes, uv).rgb;
+  float zc = texture2D(tDepth, uv).x;
+  float dC = linearDepth(zc);
+
+  // Depth-discontinuity silhouette accent.
+  float edge = 0.0;
+  if (dC < 70.0) {
+    float dL = linearDepth(texture2D(tDepth, clamp(uv - vec2(texel.x, 0.0), vec2(0.0), vec2(1.0))).x);
+    float dR = linearDepth(texture2D(tDepth, clamp(uv + vec2(texel.x, 0.0), vec2(0.0), vec2(1.0))).x);
+    float dU = linearDepth(texture2D(tDepth, clamp(uv + vec2(0.0, texel.y), vec2(0.0), vec2(1.0))).x);
+    float dD = linearDepth(texture2D(tDepth, clamp(uv - vec2(0.0, texel.y), vec2(0.0), vec2(1.0))).x);
+    float farther = max(max(dL, dR), max(dU, dD)) - dC;
+    float thr = 0.55 + dC * 0.030;
+    edge = smoothstep(thr, thr * 2.2, farther);
+    edge *= 1.0 - smoothstep(46.0, 68.0, dC);
+  }
+
+  vec3 mapped = aces(max(sceneCol, vec3(0.0)) * uExposure);
+  vec3 srgb = toSRGB(clamp(mapped, 0.0, 1.0));
+  srgb = mix(srgb, uOutlineColor, edge * 0.86);
+
+  int ix = int(mod(lowCoord.x, 4.0));
+  int iy = int(mod(lowCoord.y, 4.0));
+  float bayer = (bayer4x4[iy * 4 + ix] + 0.5) / 16.0;
+  vec3 quantized = floor(clamp(srgb, 0.0, 1.0) * 28.0 + bayer) / 28.0;
+
+  vec3 bloomRaw = texture2D(tBloom, vUv).rgb;
+  vec3 bloomSrgb = toSRGB(clamp(aces(bloomRaw * uExposure * 1.10), 0.0, 1.0));
+  vec3 finalCol = quantized + bloomSrgb * uBloomStrength;
+
+  gl_FragColor = vec4(clamp(finalCol, 0.0, 1.0), 1.0);
+}
+`;
+
+const thresholdMaterial = new THREE.ShaderMaterial({
+  uniforms: {
+    tLowRes: { value: null },
+    uLowRes: { value: new THREE.Vector2(1, 1) },
+    uThreshold: { value: 1.20 }
+  },
+  vertexShader: postVertexShader,
+  fragmentShader: thresholdFragmentShader,
+  depthTest: false,
+  depthWrite: false,
+  toneMapped: false
+});
+
+const blurMaterial = new THREE.ShaderMaterial({
+  uniforms: {
+    tInput: { value: null },
+    uTexel: { value: new THREE.Vector2(1, 1) },
+    uDirection: { value: new THREE.Vector2(1, 0) }
+  },
+  vertexShader: postVertexShader,
+  fragmentShader: blurFragmentShader,
+  depthTest: false,
+  depthWrite: false,
+  toneMapped: false
+});
+
+const compositeMaterial = new THREE.ShaderMaterial({
+  uniforms: {
+    tLowRes: { value: null },
+    tDepth: { value: null },
+    tBloom: { value: null },
+    uLowRes: { value: new THREE.Vector2(1, 1) },
+    uNear: { value: 0.18 },
+    uFar: { value: 2400 },
+    uExposure: { value: 1.0 },
+    uBloomStrength: { value: 0.30 },
+    uOutlineColor: { value: new THREE.Vector3(0.03, 0.05, 0.16) }
+  },
+  vertexShader: postVertexShader,
+  fragmentShader: compositeFragmentShader,
+  depthTest: false,
+  depthWrite: false,
+  toneMapped: false
+});
+
+const postScene = new THREE.Scene();
+const postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), compositeMaterial);
+postQuad.frustumCulled = false;
+postScene.add(postQuad);
+
+let lowResRT = null;
+let lowResDepth = null;
+let bloomRT_A = null;
+let bloomRT_B = null;
+let lowW = 1;
+let lowH = 1;
+let bloomW = 1;
+let bloomH = 1;
+
+function disposeLowResTargets() {
+  if (lowResRT) {
+    lowResRT.dispose();
+    lowResRT = null;
+  }
+  if (lowResDepth) {
+    lowResDepth.dispose();
+    lowResDepth = null;
+  }
+}
+
+function createLowResTargets() {
+  disposeLowResTargets();
+  lowResDepth = new THREE.DepthTexture(lowW, lowH);
+  lowResDepth.minFilter = THREE.NearestFilter;
+  lowResDepth.magFilter = THREE.NearestFilter;
+  lowResDepth.generateMipmaps = false;
+  lowResDepth.name = 'lowResDepth';
+  lowResRT = new THREE.WebGLRenderTarget(lowW, lowH, {
+    type: THREE.HalfFloatType,
+    format: THREE.RGBAFormat,
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+    depthBuffer: true,
+    stencilBuffer: false,
+    generateMipmaps: false,
+    depthTexture: lowResDepth
+  });
+  lowResRT.depthTexture = lowResDepth;
+  lowResRT.texture.name = 'lowResColor';
+  lowResRT.texture.colorSpace = THREE.NoColorSpace;
+}
+
+function ensureBloomTargets() {
+  if (!bloomRT_A) {
+    bloomRT_A = new THREE.WebGLRenderTarget(bloomW, bloomH, {
+      type: THREE.HalfFloatType,
+      format: THREE.RGBAFormat,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      depthBuffer: false,
+      stencilBuffer: false,
+      generateMipmaps: false
+    });
+    bloomRT_B = new THREE.WebGLRenderTarget(bloomW, bloomH, {
+      type: THREE.HalfFloatType,
+      format: THREE.RGBAFormat,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      depthBuffer: false,
+      stencilBuffer: false,
+      generateMipmaps: false
+    });
+    bloomRT_A.texture.colorSpace = THREE.NoColorSpace;
+    bloomRT_B.texture.colorSpace = THREE.NoColorSpace;
+  } else {
+    bloomRT_A.setSize(bloomW, bloomH);
+    bloomRT_B.setSize(bloomW, bloomH);
+  }
+}
+
+function applyResolution() {
+  const w = Math.max(1, window.innerWidth);
+  const h = Math.max(1, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+
+  lowH = PIXEL_PRESETS[pixelHeightIndex];
+  lowW = Math.max(1, Math.round(lowH * (w / h)));
+  createLowResTargets();
+  bloomW = Math.max(1, Math.round(lowW * 0.5));
+  bloomH = Math.max(1, Math.round(lowH * 0.5));
+  ensureBloomTargets();
+
+  thresholdMaterial.uniforms.uLowRes.value.set(lowW, lowH);
+  thresholdMaterial.uniforms.tLowRes.value = lowResRT.texture;
+  blurMaterial.uniforms.uTexel.value.set(1 / bloomW, 1 / bloomH);
+  compositeMaterial.uniforms.tLowRes.value = lowResRT.texture;
+  compositeMaterial.uniforms.tDepth.value = lowResDepth;
+  compositeMaterial.uniforms.uLowRes.value.set(lowW, lowH);
+  compositeMaterial.uniforms.uNear.value = camera.near;
+  compositeMaterial.uniforms.uFar.value = camera.far;
+  compositeMaterial.uniforms.tBloom.value = bloomRT_A.texture;
+  if (pixelLabelEl) pixelLabelEl.textContent = 'PIXEL ' + lowH + 'P';
+}
+applyResolution();
+
+function cyclePixelHeight() {
+  pixelHeightIndex = (pixelHeightIndex + 1) % PIXEL_PRESETS.length;
+  applyResolution();
+  return PIXEL_PRESETS[pixelHeightIndex];
+}
+
+let resizeRaf = 0;
+window.addEventListener('resize', () => {
+  if (resizeRaf) return;
+  resizeRaf = window.requestAnimationFrame(() => {
+    resizeRaf = 0;
+    applyResolution();
+  });
+});
+
+function renderPostQuad(material, target) {
+  postQuad.material = material;
+  renderer.setRenderTarget(target);
+  renderer.render(postScene, postCamera);
+}
+
+function renderPipeline() {
+  renderer.setRenderTarget(lowResRT);
+  renderer.clear();
+  renderer.render(scene, camera);
+
+  thresholdMaterial.uniforms.tLowRes.value = lowResRT.texture;
+  renderPostQuad(thresholdMaterial, bloomRT_A);
+
+  blurMaterial.uniforms.uTexel.value.set(1 / bloomW, 1 / bloomH);
+  blurMaterial.uniforms.uDirection.value.set(1, 0);
+  blurMaterial.uniforms.tInput.value = bloomRT_A.texture;
+  renderPostQuad(blurMaterial, bloomRT_B);
+  blurMaterial.uniforms.uDirection.value.set(0, 1);
+  blurMaterial.uniforms.tInput.value = bloomRT_B.texture;
+  renderPostQuad(blurMaterial, bloomRT_A);
+  blurMaterial.uniforms.uDirection.value.set(1, 0);
+  blurMaterial.uniforms.tInput.value = bloomRT_A.texture;
+  renderPostQuad(blurMaterial, bloomRT_B);
+  blurMaterial.uniforms.uDirection.value.set(0, 1);
+  blurMaterial.uniforms.tInput.value = bloomRT_B.texture;
+  renderPostQuad(blurMaterial, bloomRT_A);
+
+  compositeMaterial.uniforms.tLowRes.value = lowResRT.texture;
+  compositeMaterial.uniforms.tDepth.value = lowResDepth;
+  compositeMaterial.uniforms.tBloom.value = bloomRT_A.texture;
+  compositeMaterial.uniforms.uExposure.value = moodState.exposure;
+  compositeMaterial.uniforms.uOutlineColor.value.copy(moodState.outline);
+  renderPostQuad(compositeMaterial, null);
+  renderer.setRenderTarget(null);
+}
+// ---------------------------------------------------------------------------
+// Whale: rest profiles, pixel skin, shading and torso
+// ---------------------------------------------------------------------------
+function makePchip(keys) {
+  const n = keys.length;
+  const xs = new Float32Array(n), ys = new Float32Array(n);
+  for (let i = 0; i < n; i++) { xs[i] = keys[i][0]; ys[i] = keys[i][1]; }
+  const h = new Float32Array(n - 1), d = new Float32Array(n - 1);
+  for (let i = 0; i < n - 1; i++) { h[i] = xs[i + 1] - xs[i]; d[i] = (ys[i + 1] - ys[i]) / h[i]; }
+  const m = new Float32Array(n);
+  if (n === 2) { m[0] = d[0]; m[1] = d[0]; }
+  else {
+    const endpoint = (h0, h1, d0, d1) => {
+      let s = ((2 * h0 + h1) * d0 - h0 * d1) / (h0 + h1);
+      if (s * d0 <= 0) s = 0;
+      else if (d0 * d1 <= 0 && Math.abs(s) > 3 * Math.abs(d0)) s = 3 * d0;
+      return s;
+    };
+    m[0] = endpoint(h[0], h[1], d[0], d[1]);
+    m[n - 1] = endpoint(h[n - 2], h[n - 3], d[n - 2], d[n - 3]);
+    for (let i = 1; i < n - 1; i++) {
+      if (d[i - 1] * d[i] <= 0) m[i] = 0;
+      else {
+        const w1 = 2 * h[i] + h[i - 1];
+        const w2 = h[i] + 2 * h[i - 1];
+        m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+      }
+    }
+  }
+  return { xs, ys, ms: m, n };
+}
+function evalPchip(p, x) {
+  const n = p.n;
+  if (x <= p.xs[0]) return p.ys[0];
+  if (x >= p.xs[n - 1]) return p.ys[n - 1];
+  let lo = 0, hi = n - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (p.xs[mid] <= x) lo = mid; else hi = mid;
+  }
+  const h = p.xs[hi] - p.xs[lo];
+  const s = (x - p.xs[lo]) / h;
+  const s2 = s * s, s3 = s2 * s;
+  return (2 * s3 - 3 * s2 + 1) * p.ys[lo] + (s3 - 2 * s2 + s) * h * p.ms[lo] +
+         (-2 * s3 + 3 * s2) * p.ys[hi] + (s3 - s2) * h * p.ms[hi];
+}
+
+const PROFILE_RX_KEYS = [
+  [0, .06], [.025, .36], [.06, .70], [.10, .93], [.15, 1.10], [.20, 1.21], [.25, 1.27], [.28, 1.28],
+  [.36, 1.26], [.46, 1.19], [.56, 1.06], [.66, .87], [.75, .64], [.82, .43], [.88, .25], [.90, .17],
+  [.93, .15], [.97, .13], [1, .11]
+];
+const PROFILE_RY_KEYS = [
+  [0, .06], [.025, .34], [.06, .68], [.10, .93], [.15, 1.09], [.19, 1.19], [.25, 1.22], [.28, 1.22],
+  [.36, 1.21], [.46, 1.16], [.56, 1.05], [.66, .88], [.75, .67], [.82, .49], [.88, .28], [.90, .22],
+  [.94, .215], [.97, .22], [1, .21]
+];
+const PROFILE_FLANK_KEYS = [
+  [0, .365], [.05, .355], [.10, .345], [.16, .35], [.22, .345], [.28, .308], [.34, .302], [.42, .322],
+  [.5, .352], [.6, .386], [.72, .414], [.84, .438], [.93, .454], [1, .463]
+];
+const RX_PROFILE = makePchip(PROFILE_RX_KEYS);
+const RY_PROFILE = makePchip(PROFILE_RY_KEYS);
+const FLANK_PROFILE = makePchip(PROFILE_FLANK_KEYS);
+
+function torsoSection(t, v) {
+  const rx = evalPchip(RX_PROFILE, t);
+  const ry = evalPchip(RY_PROFILE, t);
+  const a = v * TAU;
+  const c = Math.cos(a), s = Math.sin(a);
+  const r = (c >= 0 ? .82 : 1.0) * ry;
+  return { x: rx * s, y: r * c, rx, ry };
+}
+function torsoTopY(t) {
+  return .82 * evalPchip(RY_PROFILE, t);
+}
+
+// Pixel skin canvas. The texture is intentionally low resolution and deterministic.
+function makeWhaleSkinCanvas() {
+  const W = 128, H = 64;
+  const cvs = document.createElement('canvas');
+  cvs.width = W;
+  cvs.height = H;
+  const ctx = cvs.getContext('2d');
+  const img = ctx.createImageData(W, H);
+  const data = img.data;
+  const bright = [77, 107, 254];
+  const mid = [59, 91, 219];
+  const dark = [47, 74, 193];
+  const belly = [244, 248, 255];
+  const bellyShade = [219, 231, 255];
+  const groove = [184, 208, 255];
+  const smile = [27, 47, 122];
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const bayer = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+  const grooveRows = [24, 26, 28, 30, 32, 34, 36, 38, 40];
+  let flank = .36;
+  for (let py = 0; py < H; py++) {
+    const v = (py + 0.5) / H;
+    for (let px = 0; px < W; px++) {
+      const u = (px + 0.5) / W;
+      if (px === 0) flank = evalPchip(FLANK_PROFILE, u);
+      let c;
+      if (v < flank || v > 1 - flank) {
+        const dv = v < flank ? v / flank : (1 - v) / flank;
+        let g = .66 - .46 * dv;
+        g += (hash2(px * 1.3 + 5.2, py * 2.1 + 1.7) - .5) * .18;
+        g += Math.sin(u * 21.0 + Math.sin(v * 17.0) * 1.5) * .035;
+        const speck = hash2(px * .73 + 4.1, py * 1.31 + 9.7);
+        if (speck > .965) g += .35; else if (speck < .03) g -= .30;
+        g += (bayer(px, py) - .5) * .11;
+        c = g > .68 ? bright : (g > .32 ? mid : dark);
+      } else {
+        const halfWhite = .5 - flank;
+        const edgeDist = Math.min(v - flank, (1 - flank) - v);
+        let light = clamp01(edgeDist / Math.max(.001, halfWhite));
+        light = .15 + .85 * Math.sqrt(light);
+        light += (bayer(px, py) - .5) * .18;
+        light += (hash2(px * .9 + 3.1, py * 1.7) - .5) * .10;
+        c = light > .52 ? belly : bellyShade;
+      }
+      let isGroove = false;
+      if (px >= Math.round(.07 * W) && px <= Math.round(.52 * W)) {
+        for (let i = 0; i < grooveRows.length; i++) if (py === grooveRows[i]) { isGroove = true; break; }
+      }
+      if (isGroove && v > flank && v < 1 - flank) c = groove;
+      if (px >= Math.round(.04 * W) && px <= Math.round(.18 * W) && v > flank && v < 1 - flank) {
+        const vLine = .315 + .030 * Math.sin(Math.PI * u) - .010 * u;
+        if (py === Math.round(vLine * H) || py === Math.round(vLine * H) - 1) c = smile;
+        const vMirror = 1 - vLine;
+        if (py === Math.round(vMirror * H) || py === Math.round(vMirror * H) - 1) c = smile;
+      }
+      const o = (py * W + px) * 4;
+      data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2]; data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return cvs;
+}
+
+const whaleSkinCanvas = makeWhaleSkinCanvas();
+const whaleSkinTexture = new THREE.CanvasTexture(whaleSkinCanvas);
+whaleSkinTexture.colorSpace = THREE.SRGBColorSpace;
+whaleSkinTexture.minFilter = THREE.NearestFilter;
+whaleSkinTexture.magFilter = THREE.NearestFilter;
+whaleSkinTexture.generateMipmaps = false;
+whaleSkinTexture.wrapS = THREE.ClampToEdgeWrapping;
+whaleSkinTexture.wrapT = THREE.RepeatWrapping;
+whaleSkinTexture.anisotropy = 1;
+whaleSkinTexture.flipY = false;
+whaleSkinTexture.needsUpdate = true;
+
+const TORSO_RINGS = 64;
+const TORSO_RADIAL = 28;
+const TORSO_COLS = TORSO_RADIAL + 1;
+const TORSO_VERTS = TORSO_RINGS * TORSO_COLS + 2;
+const TORSO_NOSE_CAP = TORSO_RINGS * TORSO_COLS;
+const TORSO_TAIL_CAP = TORSO_VERTS - 1;
+const TORSO_NOSE_OFFSET = .075;
+const TORSO_TAIL_OFFSET = .055;
+
+const torsoRingT = new Float32Array(TORSO_RINGS);
+const torsoRingRx = new Float32Array(TORSO_RINGS);
+const torsoRingRy = new Float32Array(TORSO_RINGS);
+const torsoSectionX = new Float32Array(TORSO_RINGS * TORSO_COLS);
+const torsoSectionY = new Float32Array(TORSO_RINGS * TORSO_COLS);
+for (let r = 0; r < TORSO_RINGS; r++) {
+  const t = r / (TORSO_RINGS - 1);
+  torsoRingT[r] = t;
+  const rx = evalPchip(RX_PROFILE, t);
+  const ry = evalPchip(RY_PROFILE, t);
+  torsoRingRx[r] = rx;
+  torsoRingRy[r] = ry;
+  for (let c = 0; c < TORSO_COLS; c++) {
+    const a = (c % TORSO_RADIAL) / TORSO_RADIAL * TAU;
+    const cs = Math.cos(a), sn = Math.sin(a);
+    const ryPart = cs >= 0 ? .82 * ry : ry;
+    torsoSectionX[r * TORSO_COLS + c] = rx * sn;
+    torsoSectionY[r * TORSO_COLS + c] = ryPart * cs;
+  }
+}
+
+const torsoPositions = new Float32Array(TORSO_VERTS * 3);
+const torsoNormals = new Float32Array(TORSO_VERTS * 3);
+const torsoUvs = new Float32Array(TORSO_VERTS * 2);
+for (let r = 0; r < TORSO_RINGS; r++) {
+  for (let c = 0; c < TORSO_COLS; c++) {
+    const idx = r * TORSO_COLS + c;
+    torsoPositions[idx * 3] = torsoSectionX[idx];
+    torsoPositions[idx * 3 + 1] = torsoSectionY[idx];
+    torsoPositions[idx * 3 + 2] = (0.5 - torsoRingT[r]) * 7.6;
+    torsoNormals[idx * 3 + 1] = 1;
+    torsoUvs[idx * 2] = torsoRingT[r];
+    torsoUvs[idx * 2 + 1] = c / TORSO_RADIAL;
+  }
+}
+torsoPositions[TORSO_NOSE_CAP * 3 + 2] = 3.88;
+torsoPositions[TORSO_TAIL_CAP * 3 + 2] = -3.855;
+torsoUvs[TORSO_NOSE_CAP * 2] = 0;
+torsoUvs[TORSO_NOSE_CAP * 2 + 1] = .33;
+torsoUvs[TORSO_TAIL_CAP * 2] = 1;
+torsoUvs[TORSO_TAIL_CAP * 2 + 1] = .30;
+torsoNormals[TORSO_NOSE_CAP * 3 + 2] = 1;
+torsoNormals[TORSO_TAIL_CAP * 3 + 2] = -1;
+
+const torsoIndices = [];
+for (let r = 0; r < TORSO_RINGS - 1; r++) {
+  for (let c = 0; c < TORSO_RADIAL; c++) {
+    const a = r * TORSO_COLS + c;
+    const b = a + 1;
+    const cIdx = (r + 1) * TORSO_COLS + c;
+    const d = cIdx + 1;
+    torsoIndices.push(a, b, cIdx);
+    torsoIndices.push(cIdx, b, d);
+  }
+}
+for (let c = 0; c < TORSO_RADIAL; c++) {
+  const j0 = c;
+  const j1 = c + 1;
+  torsoIndices.push(TORSO_NOSE_CAP, j1, j0);
+  const base = (TORSO_RINGS - 1) * TORSO_COLS;
+  torsoIndices.push(TORSO_TAIL_CAP, base + j0, base + j1);
+}
+
+const torsoGeometry = new THREE.BufferGeometry();
+const torsoPositionAttribute = new THREE.BufferAttribute(torsoPositions, 3).setUsage(THREE.DynamicDrawUsage);
+const torsoNormalAttribute = new THREE.BufferAttribute(torsoNormals, 3).setUsage(THREE.DynamicDrawUsage);
+torsoGeometry.setAttribute('position', torsoPositionAttribute);
+torsoGeometry.setAttribute('normal', torsoNormalAttribute);
+torsoGeometry.setAttribute('uv', new THREE.BufferAttribute(torsoUvs, 2));
+torsoGeometry.setIndex(torsoIndices);
+torsoGeometry.computeVertexNormals();
+
+// Whale shading uses the same wave definitions as the ocean for vertex tinting.
+const whaleOceanHeightChunk = `
+uniform vec4 uWaveA[6];
+uniform vec4 uWaveB[6];
+uniform float uTime;
+float whaleOceanHeight(vec2 xz) {
+  vec2 disp = vec2(0.0);
+  for (int i = 0; i < 6; i++) {
+    vec4 wa = uWaveA[i];
+    vec4 wb = uWaveB[i];
+    float ph = wa.w * dot(wa.xy, xz) - wb.y * uTime + wb.z;
+    disp += wa.xy * (wb.x * wa.z * cos(ph));
+  }
+  vec2 base = xz - disp;
+  float h = 0.0;
+  for (int i = 0; i < 6; i++) {
+    vec4 wa = uWaveA[i];
+    vec4 wb = uWaveB[i];
+    float ph = wa.w * dot(wa.xy, base) - wb.y * uTime + wb.z;
+    h += wa.z * sin(ph);
+  }
+  return h;
+}
+`;
+
+const whaleLightingChunk = `
+uniform float uTime;
+uniform float uNight;
+uniform float uSunPower;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+uniform vec3 uSkyZenith;
+uniform vec3 uSkyHorizon;
+uniform vec3 uDeepColor;
+uniform vec3 uShallowColor;
+uniform vec3 uSSSColor;
+
+vec3 whaleShade(vec3 albedo) {
+  vec3 N = normalize(vNormalW);
+  vec3 V = normalize(cameraPosition - vWorldPos);
+  vec3 L = normalize(uSunDir);
+  float ndl = dot(N, L);
+  float NdotV = max(dot(N, V), 0.0);
+
+  // Four crisp cel bands.
+  float band = 0.28;
+  band += 0.22 * smoothstep(0.050, 0.065, ndl);
+  band += 0.26 * smoothstep(0.310, 0.325, ndl);
+  band += 0.24 * smoothstep(0.610, 0.625, ndl);
+
+  vec3 sunCol = uSunColor * uSunPower;
+  vec3 skyAmb = mix(uSkyZenith, uSkyHorizon, 0.68);
+  vec3 ambient = skyAmb * (0.28 + 0.15 * (N.y * 0.5 + 0.5)) + vec3(0.008, 0.010, 0.014);
+  vec3 lit = albedo * (ambient + sunCol * band * 1.05);
+
+  // Horizon bounce on the belly and lower flanks.
+  float bellySide = clamp(0.5 - N.y * 0.5, 0.0, 1.0);
+  lit += albedo * uSkyHorizon * 0.16 * bellySide * (1.0 - 0.55 * uNight);
+
+  // Sheen and GGX highlight.
+  vec3 H = normalize(V + L);
+  float NdotH = max(dot(N, H), 0.0);
+  float VdotH = max(dot(V, H), 0.0);
+  float rough = 0.36;
+  float a = rough * rough;
+  float a2 = a * a;
+  float denom = NdotH * NdotH * (a2 - 1.0) + 1.0;
+  float D = a2 / (3.14159265 * denom * denom + 0.000001);
+  float spec = D * (0.04 + 0.96 * pow(1.0 - VdotH, 5.0)) * max(ndl, 0.0) * 0.22;
+  spec += pow(NdotH, 48.0) * 0.16;
+  spec *= smoothstep(0.0, 0.16, ndl);
+  spec = min(spec, 2.6);
+  spec = floor(spec * 5.0) / 5.0;
+  lit += uSunColor * spec * uSunPower;
+
+  // Crisp three-step Fresnel rim, shifting from sunlit to bioluminescent.
+  float fres = clamp(1.0 - NdotV, 0.0, 1.0);
+  float rim = 0.20 * smoothstep(0.35, 0.38, fres) + 0.35 * smoothstep(0.62, 0.65, fres) + 0.45 * smoothstep(0.84, 0.87, fres);
+  vec3 rimCol = mix(uSunColor, uSSSColor, 0.30 + 0.30 * uNight);
+  rimCol *= mix(1.25, 0.86, uNight);
+  lit += rimCol * rim * (0.55 + 0.45 * clamp(N.y * 0.5 + 0.5, 0.0, 1.0));
+
+  // Underwater tint and cyan caustics, both driven by the vertex-sampled sea height.
+  float submerge = smoothstep(0.02, 0.55, vDepthBelow);
+  vec3 tint = mix(uShallowColor, uDeepColor, clamp(vDepthBelow / 2.2, 0.0, 1.0));
+  lit = mix(lit, lit * 0.26 + tint * 0.62, submerge * 0.92);
+
+  vec2 cq = floor(vWorldPos.xz * 2.4) / 2.4;
+  float ca = sin(cq.x * 2.3 + uTime * 0.9 + sin(cq.y * 1.7 + uTime * 0.5) * 1.15) * 0.5 + 0.5;
+  ca *= sin(cq.y * 2.1 - uTime * 0.7 + sin(cq.x * 1.3 - uTime * 0.4) * 1.05) * 0.5 + 0.5;
+  ca = smoothstep(0.32, 0.80, ca);
+  lit += uSSSColor * ca * submerge * (0.14 + 0.32 * uNight);
+
+  return lit;
+}
+`;
+
+const whaleSkinVertexShader = `
+${whaleOceanHeightChunk}
+varying vec3 vWorldPos;
+varying vec3 vNormalW;
+varying vec2 vUv;
+varying float vDepthBelow;
+
+void main() {
+  vec3 wp = position;
+  float sea = whaleOceanHeight(wp.xz);
+  vDepthBelow = max(sea - wp.y, 0.0);
+  vWorldPos = wp;
+  vNormalW = normalize(mat3(modelMatrix) * normal);
+  vUv = uv;
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+}
+`;
+
+const whaleSkinFragmentShader = `
+uniform sampler2D uSkinMap;
+varying vec3 vWorldPos;
+varying vec3 vNormalW;
+varying vec2 vUv;
+varying float vDepthBelow;
+${whaleLightingChunk}
+void main() {
+  vec3 albedo = texture2D(uSkinMap, vUv).rgb;
+  gl_FragColor = vec4(whaleShade(albedo), 1.0);
+}
+`;
+
+const whaleAppendageVertexShader = `
+${whaleOceanHeightChunk}
+attribute vec3 aColor;
+varying vec3 vWorldPos;
+varying vec3 vNormalW;
+varying float vDepthBelow;
+varying vec3 vColor;
+
+void main() {
+  vec4 wp4 = modelMatrix * vec4(position, 1.0);
+  vec3 wp = wp4.xyz;
+  float sea = whaleOceanHeight(wp.xz);
+  vDepthBelow = max(sea - wp.y, 0.0);
+  vWorldPos = wp;
+  vNormalW = normalize(mat3(modelMatrix) * normal);
+  vColor = aColor;
+  gl_Position = projectionMatrix * viewMatrix * wp4;
+}
+`;
+
+const whaleAppendageFragmentShader = `
+varying vec3 vWorldPos;
+varying vec3 vNormalW;
+varying float vDepthBelow;
+varying vec3 vColor;
+${whaleLightingChunk}
+void main() {
+  gl_FragColor = vec4(whaleShade(vColor), 1.0);
+}
+`;
+
+const whaleSkinMaterial = new THREE.ShaderMaterial({
+  uniforms: withShared({ uSkinMap: { value: whaleSkinTexture } }),
+  vertexShader: whaleSkinVertexShader,
+  fragmentShader: whaleSkinFragmentShader,
+  side: THREE.FrontSide,
+  toneMapped: false
+});
+whaleSkinMaterial.uniforms.uWaveA = shared.uWaveA;
+whaleSkinMaterial.uniforms.uWaveB = shared.uWaveB;
+whaleSkinMaterial.uniforms.uTime = shared.uTime;
+
+const whaleAppendageMaterial = new THREE.ShaderMaterial({
+  uniforms: withShared({}),
+  vertexShader: whaleAppendageVertexShader,
+  fragmentShader: whaleAppendageFragmentShader,
+  side: THREE.FrontSide,
+  toneMapped: false
+});
+whaleAppendageMaterial.uniforms.uWaveA = shared.uWaveA;
+whaleAppendageMaterial.uniforms.uWaveB = shared.uWaveB;
+whaleAppendageMaterial.uniforms.uTime = shared.uTime;
+
+const torsoMesh = new THREE.Mesh(torsoGeometry, whaleSkinMaterial);
+torsoMesh.matrixAutoUpdate = false;
+torsoMesh.frustumCulled = false;
+torsoMesh.renderOrder = 2;
+scene.add(torsoMesh);
+// ---------------------------------------------------------------------------
+// Whale appendages, face details and rig anchors
+// ---------------------------------------------------------------------------
+const WHALE_T = { eyes: .16, blowhole: .19, flippers: .29, dorsal: .67, flukes: .97 };
+const SWEEP = THREE.MathUtils.degToRad(28);
+const FLIPPER_LENGTH = 1.9;
+const FLIPPER_DROOP = .34;
+
+const _wc = new THREE.Color();
+function linColor(hex) {
+  _wc.set(hex);
+  return [_wc.r, _wc.g, _wc.b];
+}
+const WC_FLIP_TOP_MID = linColor('#3B5BDB');
+const WC_FLIP_TOP_BRIGHT = linColor('#4D6BFE');
+const WC_FLIP_BOTTOM = linColor('#DBEAFF');
+const WC_FLIP_BOTTOM_COOL = linColor('#B7D8FF');
+const WC_FIN_DARK = linColor('#2F4AC1');
+const WC_FIN_BRIGHT = linColor('#4D6BFE');
+const WC_FLUKE_TOP_MID = linColor('#3B5BDB');
+const WC_FLUKE_TOP_BRIGHT = linColor('#4D6BFE');
+const WC_FLUKE_BOTTOM = linColor('#D9E9FF');
+const WC_FLUKE_BOTTOM_COOL = linColor('#B5D7FF');
+
+function mixRgb(a, b, t) {
+  t = clamp01(t);
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+// A closed, capped tube-loft with per-vertex linear colors. Normals are computed after
+// construction so the meshes can pick up the shared cel shader cleanly.
+function buildLoftGeometry(segments, radial, pointFn, colorFn, centerFn, centerColorFn, flip, startCap, endCap) {
+  const positions = [];
+  const colors = [];
+  const indices = [];
+  for (let i = 0; i <= segments; i++) {
+    const s = i / segments;
+    for (let j = 0; j < radial; j++) {
+      const theta = j / radial * TAU;
+      const p = pointFn(s, theta);
+      positions.push(p[0], p[1], p[2]);
+      const c = colorFn(s, theta);
+      colors.push(c[0], c[1], c[2]);
+    }
+  }
+  const tri = flip
+    ? (a, b, c) => indices.push(a, c, b)
+    : (a, b, c) => indices.push(a, b, c);
+  for (let i = 0; i < segments; i++) {
+    for (let j = 0; j < radial; j++) {
+      const j1 = (j + 1) % radial;
+      const a = i * radial + j;
+      const b = (i + 1) * radial + j;
+      const c = i * radial + j1;
+      const d = (i + 1) * radial + j1;
+      tri(a, b, c);
+      tri(b, d, c);
+    }
+  }
+  if (startCap) {
+    const capIndex = positions.length / 3;
+    const p = centerFn(0);
+    positions.push(p[0], p[1], p[2]);
+    const c = centerColorFn(0);
+    colors.push(c[0], c[1], c[2]);
+    for (let j = 0; j < radial; j++) {
+      const j1 = (j + 1) % radial;
+      tri(capIndex, j1, j);
+    }
+  }
+  if (endCap) {
+    const capIndex = positions.length / 3;
+    const p = centerFn(1);
+    positions.push(p[0], p[1], p[2]);
+    const c = centerColorFn(1);
+    colors.push(c[0], c[1], c[2]);
+    const base = segments * radial;
+    for (let j = 0; j < radial; j++) {
+      const j1 = (j + 1) % radial;
+      tri(capIndex, base + j, base + j1);
+    }
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+  geom.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array(colors), 3));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+function createFlipperGeometry(side) {
+  const chordProfile = makePchip([[0, .25], [.18, .34], [.42, .40], [.65, .35], [.85, .22], [1, .03]]);
+  const thickProfile = makePchip([[0, .095], [.25, .110], [.6, .075], [.9, .035], [1, .012]]);
+  const cosS = Math.cos(SWEEP), sinS = Math.sin(SWEEP);
+  const pointFn = (s, theta) => {
+    const len = s * FLIPPER_LENGTH;
+    const chord = evalPchip(chordProfile, s);
+    const thick = evalPchip(thickProfile, s);
+    const cx = cosS * len + sinS * chord * Math.cos(theta);
+    const cz = -sinS * len + cosS * chord * Math.cos(theta);
+    const cy = -FLIPPER_DROOP * Math.pow(s, 1.6) + thick * Math.sin(theta);
+    return [side * cx, cy, cz];
+  };
+  const colorFn = (s, theta) => {
+    const c01 = clamp01(.25 + .55 * Math.cos(theta));
+    if (Math.sin(theta) >= 0) return mixRgb(WC_FLIP_TOP_MID, WC_FLIP_TOP_BRIGHT, c01);
+    return mixRgb(WC_FLIP_BOTTOM, WC_FLIP_BOTTOM_COOL, c01);
+  };
+  const centerFn = (s) => {
+    const len = s * FLIPPER_LENGTH;
+    return [side * cosS * len, -FLIPPER_DROOP * Math.pow(s, 1.6), -sinS * len];
+  };
+  const centerColorFn = (s) => colorFn(s, Math.PI * .5);
+  return buildLoftGeometry(16, 14, pointFn, colorFn, centerFn, centerColorFn, side < 0, true, true);
+}
+
+function createDorsalGeometry() {
+  const chordProfile = makePchip([[0, .30], [.3, .25], [.62, .15], [.85, .065], [1, .012]]);
+  const thickProfile = makePchip([[0, .07], [.3, .055], [.7, .028], [1, .006]]);
+  const pointFn = (s, theta) => {
+    const chord = evalPchip(chordProfile, s);
+    const thick = evalPchip(thickProfile, s);
+    const y = s * .58;
+    const zc = -.32 * Math.pow(s, 1.55);
+    return [thick * Math.cos(theta), y, zc + chord * Math.sin(theta)];
+  };
+  const colorFn = (s, theta) => {
+    const lead = clamp01(.5 + .5 * Math.sin(theta));
+    return mixRgb(WC_FIN_DARK, WC_FIN_BRIGHT, lead);
+  };
+  const centerFn = (s) => [0, s * .58, -.32 * Math.pow(s, 1.55)];
+  const centerColorFn = (s) => colorFn(s, Math.PI * .5);
+  return buildLoftGeometry(10, 12, pointFn, colorFn, centerFn, centerColorFn, false, true, true);
+}
+
+function createFlukeGeometry(side) {
+  const chordProfile = makePchip([[0, .17], [.22, .32], [.48, .38], [.72, .31], [.9, .17], [1, .025]]);
+  const thickProfile = makePchip([[0, .055], [.25, .065], [.5, .055], [.78, .033], [1, .006]]);
+  const pointFn = (s, theta) => {
+    const xr = .06 + 1.39 * s;
+    const zc = -.94 * Math.pow(s, 1.28);
+    const dzds = -.94 * 1.28 * Math.pow(s, .28);
+    const invLen = 1 / Math.hypot(1.39, dzds);
+    const chordX = -dzds * invLen;
+    const chordZ = 1.39 * invLen;
+    const chord = evalPchip(chordProfile, s);
+    const thick = evalPchip(thickProfile, s);
+    const c = chord * Math.cos(theta);
+    return [side * (xr + chordX * c), thick * Math.sin(theta), zc + chordZ * c];
+  };
+  const colorFn = (s, theta) => {
+    const c01 = clamp01(.3 + .55 * Math.cos(theta));
+    if (Math.sin(theta) >= 0) return mixRgb(WC_FLUKE_TOP_MID, WC_FLUKE_TOP_BRIGHT, c01);
+    return mixRgb(WC_FLUKE_BOTTOM, WC_FLUKE_BOTTOM_COOL, c01);
+  };
+  const centerFn = (s) => [side * (.06 + 1.39 * s), 0, -.94 * Math.pow(s, 1.28)];
+  const centerColorFn = (s) => colorFn(s, Math.PI * .5);
+  return buildLoftGeometry(16, 12, pointFn, colorFn, centerFn, centerColorFn, side < 0, true, true);
+}
+
+function whaleMeshForGeometry(geom) {
+  const mesh = new THREE.Mesh(geom, whaleAppendageMaterial);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 2;
+  return mesh;
+}
+
+const flipperGeometryL = createFlipperGeometry(-1);
+const flipperGeometryR = createFlipperGeometry(1);
+const flipperGroupL = new THREE.Group();
+const flipperGroupR = new THREE.Group();
+flipperGroupL.matrixAutoUpdate = false;
+flipperGroupR.matrixAutoUpdate = false;
+const flipperMeshL = whaleMeshForGeometry(flipperGeometryL);
+const flipperMeshR = whaleMeshForGeometry(flipperGeometryR);
+flipperGroupL.add(flipperMeshL);
+flipperGroupR.add(flipperMeshR);
+scene.add(flipperGroupL);
+scene.add(flipperGroupR);
+
+const dorsalGeometry = createDorsalGeometry();
+const dorsalGroup = new THREE.Group();
+dorsalGroup.matrixAutoUpdate = false;
+const dorsalMesh = whaleMeshForGeometry(dorsalGeometry);
+dorsalGroup.add(dorsalMesh);
+scene.add(dorsalGroup);
+
+const flukeGeometryL = createFlukeGeometry(-1);
+const flukeGeometryR = createFlukeGeometry(1);
+const flukeGroup = new THREE.Group();
+flukeGroup.matrixAutoUpdate = false;
+const flukeMeshL = whaleMeshForGeometry(flukeGeometryL);
+const flukeMeshR = whaleMeshForGeometry(flukeGeometryR);
+flukeGroup.add(flukeMeshL);
+flukeGroup.add(flukeMeshR);
+scene.add(flukeGroup);
+
+const eyeGroup = new THREE.Group();
+eyeGroup.matrixAutoUpdate = false;
+scene.add(eyeGroup);
+const blowholeGroup = new THREE.Group();
+blowholeGroup.matrixAutoUpdate = false;
+scene.add(blowholeGroup);
+
+// Deep navy eyes and blowhole dimples.
+const whaleDarkMaterial = new THREE.MeshBasicMaterial({
+  color: new THREE.Color('#06152F'),
+  toneMapped: false
+});
+const eyeGeometry = new THREE.SphereGeometry(1, 12, 8);
+const dimpleGeometry = new THREE.SphereGeometry(1, 10, 6);
+
+const eyeSectionR = torsoSection(WHALE_T.eyes, .285);
+const eyeSectionL = torsoSection(WHALE_T.eyes, .715);
+function eyeNormalAt(v) {
+  const rx = evalPchip(RX_PROFILE, WHALE_T.eyes);
+  const ry = evalPchip(RY_PROFILE, WHALE_T.eyes);
+  const al = v * TAU;
+  const c = Math.cos(al);
+  const R = c >= 0 ? .82 * ry : ry;
+  return new THREE.Vector3(R * Math.sin(al), rx * Math.cos(al), 0).normalize();
+}
+const eyeNormalR = eyeNormalAt(.285);
+const eyeNormalL = eyeNormalAt(.715);
+const eyeCenterR = new THREE.Vector3(eyeSectionR.x, eyeSectionR.y, 0).addScaledVector(eyeNormalR, -.012);
+const eyeCenterL = new THREE.Vector3(eyeSectionL.x, eyeSectionL.y, 0).addScaledVector(eyeNormalL, -.012);
+function addEye(side, center, normal) {
+  const mesh = new THREE.Mesh(eyeGeometry, whaleDarkMaterial);
+  mesh.position.copy(center);
+  mesh.rotation.z = Math.atan2(normal.y, normal.x);
+  mesh.scale.set(.045, .115, .155);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 2;
+  eyeGroup.add(mesh);
+}
+addEye(1, eyeCenterR, eyeNormalR);
+addEye(-1, eyeCenterL, eyeNormalL);
+
+// Two dark blowhole dimples at t = .19, plus the emitter anchor for spouts.
+const blowholeTopY = torsoTopY(WHALE_T.blowhole);
+const blowholeDimpleTop = torsoTopY(WHALE_T.blowhole);
+for (const s of [-1, 1]) {
+  const dimple = new THREE.Mesh(dimpleGeometry, whaleDarkMaterial);
+  dimple.position.set(s * .066, blowholeDimpleTop + .006, -.015);
+  dimple.scale.set(.052, .013, .088);
+  dimple.frustumCulled = false;
+  dimple.renderOrder = 2;
+  blowholeGroup.add(dimple);
+}
+
+// HDR, camera-facing eye catchlights.
+const glintQuadGeometry = new THREE.PlaneGeometry(1, 1);
+function glintMaterial(r, g, b) {
+  const color = new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
+  return new THREE.MeshBasicMaterial({
+    color: color, toneMapped: false, depthWrite: false, depthTest: true, transparent: false
+  });
+}
+const glintWhiteMaterial = glintMaterial(3.9, 4.3, 4.9);
+const glintBlueMaterial = glintMaterial(.45, 2.6, 4.0);
+const eyeGlints = [];
+for (const side of [1, -1]) {
+  const center = side > 0 ? eyeCenterR : eyeCenterL;
+  const normal = side > 0 ? eyeNormalR : eyeNormalL;
+  for (const kind of ['white', 'blue']) {
+    const mesh = new THREE.Mesh(glintQuadGeometry, kind === 'white' ? glintWhiteMaterial : glintBlueMaterial);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 6;
+    mesh.visible = false;
+    mesh.scale.setScalar(kind === 'white' ? .145 : .062);
+    scene.add(mesh);
+    eyeGlints.push({
+      mesh: mesh,
+      side: side,
+      kind: kind,
+      localCenter: new THREE.Vector3(center.x, center.y, center.z).addScaledVector(normal, .060),
+      localNormal: normal.clone(),
+      eyeCenter: center.clone()
+    });
+  }
+}
+
+// Rig anchors live in frame-local coordinates.
+const WHALE_DORSAL_ANCHOR = new THREE.Vector3(0, torsoTopY(WHALE_T.dorsal) - .04, 0);
+const WHALE_FLIPPER_ANCHOR = new THREE.Vector3(.90, -.30, .04);
+const WHALE_FLIPPER_TIP = new THREE.Vector3(Math.cos(SWEEP) * FLIPPER_LENGTH, -FLIPPER_DROOP, -Math.sin(SWEEP) * FLIPPER_LENGTH);
+const WHALE_FLUKE_TIP = new THREE.Vector3(1.45, 0, -.94);
+const WHALE_BLOWHOLE_EMIT_LOCAL = new THREE.Vector3(0, blowholeTopY + .09, 0);
+const WHALE_EYE_DATA = [
+  { side: 1, center: eyeCenterR, normal: eyeNormalR },
+  { side: -1, center: eyeCenterL, normal: eyeNormalL }
+];
+// ---------------------------------------------------------------------------
+// Whale rig: trail spine, parallel transport frames, torso deformation and parts
+// ---------------------------------------------------------------------------
+const whale = {
+  pos: new THREE.Vector3(0, .82, 0),
+  yaw: -1.18,
+  pitch: 0,
+  roll: 0,
+  swimPhase: 0,
+  swimIntensity: .85,
+  tailExtra: 0,
+  flipperL: 0,
+  flipperR: 0,
+  tailPitch: 0,
+  speed: 7.5
+};
+const whaleForward = new THREE.Vector3(0, 0, 1);
+
+const WHALE_CTRL_COUNT = 24;
+const WHALE_CTRL_T = new Float32Array(WHALE_CTRL_COUNT);
+for (let i = 0; i < 12; i++) WHALE_CTRL_T[i] = (i / 11) * .5;
+for (let i = 12; i < WHALE_CTRL_COUNT; i++) WHALE_CTRL_T[i] = .5 + ((i - 11) / 12) * .5;
+
+const whaleRig = {
+  ctrlPos: [],
+  ctrlQ: [],
+  ctrlSlope: [],
+  ringCenters: [],
+  ringB: [],
+  ringN: [],
+  ringF: [],
+  eyeQuat: new THREE.Quaternion(),
+  blowholePos: new THREE.Vector3(),
+  blowholeNormal: new THREE.Vector3(0, 1, 0),
+  flipperTipL: new THREE.Vector3(),
+  flipperTipR: new THREE.Vector3(),
+  flukeTipL: new THREE.Vector3(),
+  flukeTipR: new THREE.Vector3()
+};
+for (let i = 0; i < WHALE_CTRL_COUNT; i++) {
+  whaleRig.ctrlPos.push(new THREE.Vector3());
+  whaleRig.ctrlQ.push(new THREE.Quaternion());
+  whaleRig.ctrlSlope.push(new THREE.Vector3());
+}
+for (let i = 0; i < TORSO_RINGS; i++) {
+  whaleRig.ringCenters.push(new THREE.Vector3());
+  whaleRig.ringB.push(new THREE.Vector3());
+  whaleRig.ringN.push(new THREE.Vector3());
+  whaleRig.ringF.push(new THREE.Vector3());
+}
+const whaleTrail = [];
+for (let i = 0; i < 256; i++) whaleTrail.push(new THREE.Vector3());
+let whaleTrailHead = 0;
+let whaleTrailReady = false;
+
+const RIG_ONE = new THREE.Vector3(1, 1, 1);
+const _rigYaw = new THREE.Quaternion();
+const _rigPitch = new THREE.Quaternion();
+const _rigRoll = new THREE.Quaternion();
+const _rigRP = new THREE.Quaternion();
+const _rigTempQ = new THREE.Quaternion();
+const _rigTempQ2 = new THREE.Quaternion();
+const _rigEyeQuat = new THREE.Quaternion();
+const _rigCenter = new THREE.Vector3();
+const _rigQuat = new THREE.Quaternion();
+const _rigB = new THREE.Vector3();
+const _rigN = new THREE.Vector3();
+const _rigF = new THREE.Vector3();
+const _rigPos = new THREE.Vector3();
+const _rigN2 = new THREE.Vector3();
+const _rigTangent = new THREE.Vector3();
+const _rigPrevTangent = new THREE.Vector3();
+const _rigAnchor = new THREE.Vector3();
+const _rigTip = new THREE.Vector3();
+const _rigTipLeft = new THREE.Vector3();
+const oceanProbeGlint = { height: 0, normal: new THREE.Vector3(0, 1, 0), crestFactor: .5 };
+
+function initWhaleTrail() {
+  _rigYaw.setFromAxisAngle(Y_AXIS, whale.yaw);
+  _rigPitch.setFromAxisAngle(X_AXIS, -whale.pitch);
+  _rigRP.multiplyQuaternions(_rigYaw, _rigPitch);
+  _rigF.set(0, 0, 1).applyQuaternion(_rigRP);
+  for (let k = 0; k < 256; k++) {
+    const idx = (256 - k) % 256;
+    whaleTrail[idx].copy(whale.pos).addScaledVector(_rigF, -.05 * k);
+  }
+  whaleTrailHead = 0;
+  whaleTrailReady = true;
+}
+
+function sampleWhaleTrail(lag, out) {
+  if (lag <= 1e-6) { out.copy(whale.pos); return out; }
+  let px = whale.pos.x, py = whale.pos.y, pz = whale.pos.z;
+  let remain = lag;
+  let lx = 0, ly = 0, lz = 1;
+  for (let k = 0; k < 256; k++) {
+    const idx = (whaleTrailHead - k + 256) % 256;
+    const p = whaleTrail[idx];
+    const dx = p.x - px, dy = p.y - py, dz = p.z - pz;
+    const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (len > 1e-7) {
+      if (remain <= len) {
+        const f = remain / len;
+        out.set(px + dx * f, py + dy * f, pz + dz * f);
+        return out;
+      }
+      remain -= len;
+      lx = dx / len; ly = dy / len; lz = dz / len;
+    }
+    px = p.x; py = p.y; pz = p.z;
+  }
+  out.set(px + lx * remain, py + ly * remain, pz + lz * remain);
+  return out;
+}
+
+function rigSpineSlopes() {
+  for (let i = 0; i < WHALE_CTRL_COUNT; i++) {
+    const p = whaleRig.ctrlPos[i];
+    const m = whaleRig.ctrlSlope[i];
+    if (i === 0) {
+      m.copy(whaleRig.ctrlPos[1]).sub(p).divideScalar(WHALE_CTRL_T[1] - WHALE_CTRL_T[0]);
+    } else if (i === WHALE_CTRL_COUNT - 1) {
+      m.copy(p).sub(whaleRig.ctrlPos[i - 1]).divideScalar(WHALE_CTRL_T[i] - WHALE_CTRL_T[i - 1]);
+    } else {
+      m.copy(whaleRig.ctrlPos[i + 1]).sub(whaleRig.ctrlPos[i - 1])
+        .divideScalar(WHALE_CTRL_T[i + 1] - WHALE_CTRL_T[i - 1]);
+    }
+  }
+}
+
+function evalWhaleSpine(t, outPos, outQuat) {
+  let i = 0;
+  while (i < WHALE_CTRL_COUNT - 2 && t > WHALE_CTRL_T[i + 1]) i++;
+  const h = WHALE_CTRL_T[i + 1] - WHALE_CTRL_T[i];
+  const s = clamp01((t - WHALE_CTRL_T[i]) / h);
+  const s2 = s * s, s3 = s2 * s;
+  const h00 = 2 * s3 - 3 * s2 + 1;
+  const h10 = s3 - 2 * s2 + s;
+  const h01 = -2 * s3 + 3 * s2;
+  const h11 = s3 - s2;
+  const p0 = whaleRig.ctrlPos[i], p1 = whaleRig.ctrlPos[i + 1];
+  const m0 = whaleRig.ctrlSlope[i], m1 = whaleRig.ctrlSlope[i + 1];
+  outPos.set(
+    h00 * p0.x + h10 * h * m0.x + h01 * p1.x + h11 * h * m1.x,
+    h00 * p0.y + h10 * h * m0.y + h01 * p1.y + h11 * h * m1.y,
+    h00 * p0.z + h10 * h * m0.z + h01 * p1.z + h11 * h * m1.z
+  );
+  outQuat.slerpQuaternions(whaleRig.ctrlQ[i], whaleRig.ctrlQ[i + 1], s);
+}
+
+function setWhaleGroup(group, t, anchor, localQ) {
+  evalWhaleSpine(t, _rigCenter, _rigQuat);
+  _rigPos.copy(_rigCenter);
+  if (anchor) {
+    _rigB.set(1, 0, 0).applyQuaternion(_rigQuat);
+    _rigN.set(0, 1, 0).applyQuaternion(_rigQuat);
+    _rigF.set(0, 0, 1).applyQuaternion(_rigQuat);
+    _rigPos.addScaledVector(_rigB, anchor.x).addScaledVector(_rigN, anchor.y).addScaledVector(_rigF, anchor.z);
+  }
+  _rigTempQ2.copy(_rigQuat);
+  if (localQ) _rigTempQ2.multiply(localQ);
+  group.matrix.compose(_rigPos, _rigTempQ2, RIG_ONE);
+  group.matrixWorldNeedsUpdate = true;
+}
+
+function updateWhaleRig(dt) {
+  _rigYaw.setFromAxisAngle(Y_AXIS, whale.yaw);
+  _rigPitch.setFromAxisAngle(X_AXIS, -whale.pitch);
+  _rigRP.multiplyQuaternions(_rigYaw, _rigPitch);
+  whaleForward.set(0, 0, 1).applyQuaternion(_rigRP);
+  _rigRoll.setFromAxisAngle(Z_AXIS, whale.roll);
+
+  if (!whaleTrailReady) initWhaleTrail();
+  _rigTip.copy(whale.pos).sub(whaleTrail[whaleTrailHead]);
+  if (_rigTip.lengthSq() >= .0025) {
+    whaleTrailHead = (whaleTrailHead + 1) % 256;
+    whaleTrail[whaleTrailHead].copy(whale.pos);
+  }
+
+  // Base control points: rigid head half, trailing path behind the anchor.
+  for (let i = 0; i < 12; i++) {
+    whaleRig.ctrlPos[i].copy(whale.pos).addScaledVector(whaleForward, (.5 - WHALE_CTRL_T[i]) * 7.6);
+  }
+  for (let i = 12; i < WHALE_CTRL_COUNT; i++) {
+    sampleWhaleTrail((WHALE_CTRL_T[i] - .5) * 7.6, whaleRig.ctrlPos[i]);
+  }
+
+  // Parallel transport down the trailing half. The anterior half is rigid with qRP.
+  for (let i = 0; i < 12; i++) whaleRig.ctrlQ[i].copy(_rigRP);
+  _rigPrevTangent.copy(whaleForward);
+  for (let i = 12; i < WHALE_CTRL_COUNT; i++) {
+    const a = whaleRig.ctrlPos[i - 1];
+    const b = i < WHALE_CTRL_COUNT - 1 ? whaleRig.ctrlPos[i + 1] : whaleRig.ctrlPos[i];
+    _rigTangent.copy(a).sub(b);
+    if (_rigTangent.lengthSq() < 1e-8) _rigTangent.copy(_rigPrevTangent);
+    _rigTangent.normalize();
+    _rigTempQ.setFromUnitVectors(_rigPrevTangent, _rigTangent);
+    whaleRig.ctrlQ[i].copy(whaleRig.ctrlQ[i - 1]).premultiply(_rigTempQ);
+    _rigPrevTangent.copy(_rigTangent);
+  }
+
+  // Roll about the local forward axis. Unbounded roll is intentional.
+  _rigTempQ.setFromAxisAngle(Z_AXIS, whale.roll);
+  for (let i = 0; i < WHALE_CTRL_COUNT; i++) whaleRig.ctrlQ[i].multiply(_rigTempQ);
+
+  // Undulation plus optional tail lift, along each rolled frame's local up.
+  for (let i = 0; i < WHALE_CTRL_COUNT; i++) {
+    const tt = WHALE_CTRL_T[i];
+    _rigN.set(0, 1, 0).applyQuaternion(whaleRig.ctrlQ[i]);
+    const extra = whale.tailExtra * Math.pow(smoothstep(.42, .98, tt), 1.2);
+    const amp = (.03 + .52 * Math.pow(tt, 2.15)) * whale.swimIntensity *
+      Math.sin(whale.swimPhase - tt * 4.8) + extra;
+    whaleRig.ctrlPos[i].addScaledVector(_rigN, amp);
+  }
+
+  rigSpineSlopes();
+
+  // Ring frames for the torso.
+  for (let r = 0; r < TORSO_RINGS; r++) {
+    evalWhaleSpine(torsoRingT[r], whaleRig.ringCenters[r], _rigQuat);
+    whaleRig.ringB[r].set(1, 0, 0).applyQuaternion(_rigQuat);
+    whaleRig.ringN[r].set(0, 1, 0).applyQuaternion(_rigQuat);
+    whaleRig.ringF[r].set(0, 0, 1).applyQuaternion(_rigQuat);
+  }
+
+  // Deform the torso from the 64 ring frames.
+  const pos = torsoPositions;
+  for (let r = 0; r < TORSO_RINGS; r++) {
+    const c = whaleRig.ringCenters[r];
+    const b = whaleRig.ringB[r];
+    const n = whaleRig.ringN[r];
+    const base = r * TORSO_COLS;
+    for (let col = 0; col < TORSO_COLS; col++) {
+      const sidx = base + col;
+      const sx = torsoSectionX[sidx];
+      const sy = torsoSectionY[sidx];
+      const o = sidx * 3;
+      pos[o] = c.x + b.x * sx + n.x * sy;
+      pos[o + 1] = c.y + b.y * sx + n.y * sy;
+      pos[o + 2] = c.z + b.z * sx + n.z * sy;
+    }
+  }
+  const nose = whaleRig.ringCenters[0];
+  const noseF = whaleRig.ringF[0];
+  const noseO = TORSO_NOSE_CAP * 3;
+  pos[noseO] = nose.x + noseF.x * TORSO_NOSE_OFFSET;
+  pos[noseO + 1] = nose.y + noseF.y * TORSO_NOSE_OFFSET;
+  pos[noseO + 2] = nose.z + noseF.z * TORSO_NOSE_OFFSET;
+  const tail = whaleRig.ringCenters[TORSO_RINGS - 1];
+  const tailF = whaleRig.ringF[TORSO_RINGS - 1];
+  const tailO = TORSO_TAIL_CAP * 3;
+  pos[tailO] = tail.x - tailF.x * TORSO_TAIL_OFFSET;
+  pos[tailO + 1] = tail.y - tailF.y * TORSO_TAIL_OFFSET;
+  pos[tailO + 2] = tail.z - tailF.z * TORSO_TAIL_OFFSET;
+
+  torsoPositionAttribute.needsUpdate = true;
+  torsoGeometry.computeVertexNormals();
+  const normals = torsoNormalAttribute.array;
+  for (let r = 0; r < TORSO_RINGS; r++) {
+    const a = (r * TORSO_COLS) * 3;
+    const b = (r * TORSO_COLS + TORSO_RADIAL) * 3;
+    let nx = (normals[a] + normals[b]) * .5;
+    let ny = (normals[a + 1] + normals[b + 1]) * .5;
+    let nz = (normals[a + 2] + normals[b + 2]) * .5;
+    const inv = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+    nx *= inv; ny *= inv; nz *= inv;
+    normals[a] = nx; normals[a + 1] = ny; normals[a + 2] = nz;
+    normals[b] = nx; normals[b + 1] = ny; normals[b + 2] = nz;
+  }
+  torsoNormalAttribute.needsUpdate = true;
+
+  // Eyes and blowhole.
+  evalWhaleSpine(WHALE_T.eyes, _rigCenter, _rigQuat);
+  _rigEyeQuat.copy(_rigQuat);
+  eyeGroup.matrix.compose(_rigCenter, _rigQuat, RIG_ONE);
+  eyeGroup.matrixWorldNeedsUpdate = true;
+
+  setWhaleGroup(blowholeGroup, WHALE_T.blowhole, null, null);
+  whaleRig.blowholeNormal.set(0, 1, 0);
+  // The blowhole group matrix already expresses the rolled frame.
+  _rigTempQ.setFromRotationMatrix(blowholeGroup.matrix);
+  whaleRig.blowholeNormal.set(0, 1, 0).applyQuaternion(_rigTempQ);
+  whaleRig.blowholePos.copy(WHALE_BLOWHOLE_EMIT_LOCAL).applyMatrix4(blowholeGroup.matrix);
+
+  // Flippers. Left geometry extends along -X, so its raise angle is inverted.
+  const idleWave = Math.sin(whale.swimPhase * 1.1 + .7) * .06;
+  _rigTempQ.setFromAxisAngle(Z_AXIS, whale.flipperR + idleWave);
+  _rigAnchor.set(WHALE_FLIPPER_ANCHOR.x, WHALE_FLIPPER_ANCHOR.y, WHALE_FLIPPER_ANCHOR.z);
+  setWhaleGroup(flipperGroupR, WHALE_T.flippers, _rigAnchor, _rigTempQ);
+  _rigTempQ2.setFromAxisAngle(Z_AXIS, whale.flipperL - idleWave);
+  _rigAnchor.set(-WHALE_FLIPPER_ANCHOR.x, WHALE_FLIPPER_ANCHOR.y, WHALE_FLIPPER_ANCHOR.z);
+  setWhaleGroup(flipperGroupL, WHALE_T.flippers, _rigAnchor, _rigTempQ2);
+
+  // Dorsal fin.
+  setWhaleGroup(dorsalGroup, WHALE_T.dorsal, WHALE_DORSAL_ANCHOR, null);
+
+  // Flukes, with an extra local pitch for spyhop lifts and tail slaps.
+  _rigTempQ.setFromAxisAngle(X_AXIS, whale.tailPitch);
+  setWhaleGroup(flukeGroup, WHALE_T.flukes, null, _rigTempQ);
+
+  whaleRig.flipperTipR.copy(WHALE_FLIPPER_TIP).applyMatrix4(flipperGroupR.matrix);
+  _rigTipLeft.copy(WHALE_FLIPPER_TIP);
+  _rigTipLeft.x = -_rigTipLeft.x;
+  whaleRig.flipperTipL.copy(_rigTipLeft).applyMatrix4(flipperGroupL.matrix);
+  whaleRig.flukeTipR.copy(WHALE_FLUKE_TIP).applyMatrix4(flukeGroup.matrix);
+  _rigTipLeft.copy(WHALE_FLUKE_TIP);
+  _rigTipLeft.x = -_rigTipLeft.x;
+  whaleRig.flukeTipL.copy(_rigTipLeft).applyMatrix4(flukeGroup.matrix);
+}
+
+// Catchlight billboards need the final, post-shake camera orientation.
+function updateWhaleEyeGlints() {
+  _rigTip.set(1, 0, 0).applyQuaternion(camera.quaternion);
+  _rigAnchor.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  for (let i = 0; i < eyeGlints.length; i++) {
+    const g = eyeGlints[i];
+    _rigPos.copy(g.localCenter).applyMatrix4(eyeGroup.matrix);
+    const normal = _rigTipLeft.copy(g.localNormal).applyQuaternion(_rigEyeQuat);
+    _rigCenter.copy(camera.position).sub(_rigPos);
+    const dist = _rigCenter.length();
+    _rigCenter.divideScalar(dist || 1);
+    sampleOcean(_rigPos.x, _rigPos.z, shared.uTime.value, oceanProbeGlint);
+    let visible = true;
+    if (_rigCenter.dot(normal) < .04) visible = false;
+    if (_rigPos.y < oceanProbeGlint.height + .025) visible = false;
+    if (dist < 6.5) visible = false;
+    g.mesh.visible = visible;
+    if (!visible) continue;
+    _rigN2.copy(_rigPos).addScaledVector(normal, .018);
+    if (g.kind === 'white') {
+      _rigN2.addScaledVector(_rigTip, .042).addScaledVector(_rigAnchor, .030);
+    } else {
+      _rigN2.addScaledVector(_rigTip, -.030).addScaledVector(_rigAnchor, -.022);
+    }
+    g.mesh.position.copy(_rigN2);
+    g.mesh.quaternion.copy(camera.quaternion);
+  }
+}
+// ---------------------------------------------------------------------------
+// Particle FX: splash, crown, mist, bubbles, wake and pixel hearts
+// ---------------------------------------------------------------------------
+let cameraTrauma = 0;
+function addCameraTrauma(amount) {
+  cameraTrauma = Math.min(1.1, cameraTrauma + amount);
+}
+
+const FX_CAP_DROPS = 650;
+const FX_CAP_CROWN = 320;
+const FX_CAP_MIST = 240;
+const FX_CAP_BUBBLES = 180;
+const FX_CAP_HEART = 48;
+
+const fxBoxGeometry = new THREE.BoxGeometry(1, 1, 1);
+const fxParticleMaterial = new THREE.MeshBasicMaterial({
+  color: 0xffffff, toneMapped: false, fog: false, side: THREE.FrontSide,
+  transparent: true, depthWrite: false
+});
+const _fxMatrix = new THREE.Matrix4();
+const _fxZeroMatrix = new THREE.Matrix4().makeScale(0, 0, 0);
+const _fxColor = new THREE.Color();
+const _fxV1 = new THREE.Vector3();
+const _fxV2 = new THREE.Vector3();
+const _fxV3 = new THREE.Vector3();
+const _fxQ = new THREE.Quaternion();
+const _fxScale = new THREE.Vector3(1, 1, 1);
+const _fxRight = new THREE.Vector3();
+const _fxUp = new THREE.Vector3();
+const _fxWorldUp = new THREE.Vector3(0, 1, 0);
+
+function fxCreatePool(count, renderOrder) {
+  const mesh = new THREE.InstancedMesh(fxBoxGeometry, fxParticleMaterial, count);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = renderOrder;
+  const items = [];
+  const free = [];
+  for (let i = 0; i < count; i++) {
+    _fxColor.setRGB(1, 1, 1, THREE.LinearSRGBColorSpace);
+    mesh.setMatrixAt(i, _fxZeroMatrix);
+    mesh.setColorAt(i, _fxColor);
+    items.push({
+      active: false, index: i, type: 0,
+      pos: new THREE.Vector3(), vel: new THREE.Vector3(),
+      age: 0, life: 0, size0: 0, size1: 0,
+      gravity: 0, drag: 0, wobble: 0, wobbleSpeed: 0, phase: 0,
+      rippleChance: 0, seed: 0
+    });
+    free.push(count - 1 - i);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.instanceColor.needsUpdate = true;
+  scene.add(mesh);
+  return { mesh: mesh, items: items, free: free, count: count };
+}
+
+const fxDropPool = fxCreatePool(FX_CAP_DROPS, 4);
+const fxCrownPool = fxCreatePool(FX_CAP_CROWN, 4);
+const fxMistPool = fxCreatePool(FX_CAP_MIST, 5);
+const fxBubblePool = fxCreatePool(FX_CAP_BUBBLES, 3);
+
+// Bubbles live below the surface and would otherwise be hidden by the opaque
+// sea. Render them in the transparent pass so gathering reads through the water.
+fxBubblePool.mesh.material = fxParticleMaterial.clone();
+fxBubblePool.mesh.material.transparent = true;
+fxBubblePool.mesh.material.depthWrite = false;
+fxBubblePool.mesh.material.depthTest = false;
+fxBubblePool.mesh.material.needsUpdate = true;
+
+function fxSetParticleColor(mesh, index, r, g, b) {
+  _fxColor.setRGB(r, g, b, THREE.LinearSRGBColorSpace);
+  mesh.setColorAt(index, _fxColor);
+  mesh.instanceColor.needsUpdate = true;
+}
+
+function fxAcquire(pool) {
+  if (pool.free.length === 0) return null;
+  const idx = pool.free.pop();
+  const it = pool.items[idx];
+  it.active = true;
+  return it;
+}
+
+function fxRelease(pool, item) {
+  item.active = false;
+  pool.mesh.setMatrixAt(item.index, _fxZeroMatrix);
+  pool.mesh.instanceMatrix.needsUpdate = true;
+  pool.free.push(item.index);
+}
+
+function fxSpawnDrop(x, y, z, vx, vy, vz, size, life, colorKind, rippleChance) {
+  const it = fxAcquire(fxDropPool);
+  if (!it) return null;
+  it.type = 0;
+  it.pos.set(x, y, z);
+  it.vel.set(vx, vy, vz);
+  it.age = 0; it.life = life;
+  it.size0 = size; it.size1 = size;
+  it.gravity = 19.5; it.drag = .18;
+  it.wobble = 0; it.rippleChance = rippleChance || 0;
+  it.phase = Math.random() * TAU;
+  if (colorKind === 1) fxSetParticleColor(fxDropPool.mesh, it.index, 2.0 + rand(0, .8), 3.1 + rand(0, .8), 3.9 + rand(0, .6));
+  else fxSetParticleColor(fxDropPool.mesh, it.index, 3.0 + rand(0, 1.0), 3.3 + rand(0, .8), 3.7 + rand(0, .9));
+  return it;
+}
+
+function fxSpawnCrown(x, y, z, vx, vy, vz, size, life) {
+  const it = fxAcquire(fxCrownPool);
+  if (!it) return null;
+  it.type = 1;
+  it.pos.set(x, y, z);
+  it.vel.set(vx, vy, vz);
+  it.age = 0; it.life = life;
+  it.size0 = size; it.size1 = size;
+  it.gravity = 16.5; it.drag = .42;
+  it.phase = Math.random() * TAU;
+  const ice = Math.random() < .28;
+  if (ice) fxSetParticleColor(fxCrownPool.mesh, it.index, 1.7 + rand(0, .7), 3.2 + rand(0, .7), 4.1 + rand(0, .6));
+  else fxSetParticleColor(fxCrownPool.mesh, it.index, 3.6 + rand(0, .8), 3.9 + rand(0, .7), 4.2 + rand(0, .7));
+  return it;
+}
+
+function fxSpawnMist(x, y, z, vx, vy, vz, size0, size1, life, colorKind) {
+  const it = fxAcquire(fxMistPool);
+  if (!it) return null;
+  it.type = 2;
+  it.pos.set(x, y, z);
+  it.vel.set(vx, vy, vz);
+  it.age = 0; it.life = life;
+  it.size0 = size0; it.size1 = size1;
+  it.gravity = -1.35; it.drag = 1.7;
+  it.wobble = 0; it.phase = Math.random() * TAU;
+  fxMistPool.mesh.instanceColor.needsUpdate = true;
+  if (colorKind === 1) fxSetParticleColor(fxMistPool.mesh, it.index, 1.7 + rand(0, .5), 3.2 + rand(0, .5), 4.1 + rand(0, .4));
+  else fxSetParticleColor(fxMistPool.mesh, it.index, 3.0 + rand(0, .6), 3.3 + rand(0, .6), 3.7 + rand(0, .6));
+  return it;
+}
+
+function fxSpawnBubble(x, y, z, vx, vy, vz, size, life) {
+  const it = fxAcquire(fxBubblePool);
+  if (!it) return null;
+  it.type = 3;
+  it.pos.set(x, y, z);
+  it.vel.set(vx, vy, vz);
+  it.age = 0; it.life = life;
+  it.size0 = size; it.size1 = size;
+  it.gravity = -.45; it.drag = .75;
+  it.wobble = .47; it.wobbleSpeed = 2.1;
+  it.phase = Math.random() * TAU;
+  if (Math.random() < .35) fxSetParticleColor(fxBubblePool.mesh, it.index, 3.0, 3.4, 3.9);
+  else fxSetParticleColor(fxBubblePool.mesh, it.index, 1.0 + rand(0, .6), 2.9 + rand(0, .5), 3.7 + rand(0, .6));
+  return it;
+}
+
+function fxUpdatePool(pool, dt, time, rippleCooldown) {
+  const items = pool.items;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (!it.active) continue;
+    it.age += dt;
+    if (it.age >= it.life) { fxRelease(pool, it); continue; }
+    it.vel.y -= it.gravity * dt;
+    const drag = Math.exp(-it.drag * dt);
+    it.vel.x *= drag; it.vel.y *= drag; it.vel.z *= drag;
+    if (it.wobble) {
+      it.pos.x += Math.sin(it.age * it.wobbleSpeed + it.phase) * it.wobble * dt;
+      it.pos.z += Math.cos(it.age * it.wobbleSpeed * .83 + it.phase * 1.7) * it.wobble * dt;
+    }
+    it.pos.addScaledVector(it.vel, dt);
+    let remove = false;
+    if (pool === fxDropPool || pool === fxCrownPool || pool === fxMistPool || pool === fxBubblePool) {
+      sampleOcean(it.pos.x, it.pos.z, time, oceanProbeFx);
+      if (pool === fxBubblePool) {
+        if (it.pos.y > oceanProbeFx.height + .025) remove = true;
+      } else if (it.pos.y < oceanProbeFx.height - .02) {
+        if (it.rippleChance > 0 && rippleCooldown[0] <= 0) {
+          spawnRipple(it.pos.x, it.pos.z, time, it.rippleChance);
+          rippleCooldown[0] = .085;
+        }
+        remove = true;
+      }
+    }
+    if (remove) { fxRelease(pool, it); continue; }
+    const f = clamp01(it.age / it.life);
+    let scale;
+    if (it.type === 1) {
+      const q = Math.ceil(f * 4);
+      scale = it.size0 * (1 - q * .14);
+    } else if (it.type === 2) {
+      scale = it.size0 + (it.size1 - it.size0) * smoothstep(0, .78, f);
+      scale *= 1 + .18 * Math.sin(it.age * 14 + it.phase);
+      scale *= 1 - smoothstep(.78, 1, f) * .85;
+    } else if (it.type === 3) {
+      scale = it.size0 * (1 + .2 * Math.sin(it.age * 7.5 + it.phase)) * (1 - smoothstep(.8, 1, f) * .8);
+    } else {
+      scale = it.size0 * (1 - smoothstep(.72, 1, f) * .8);
+    }
+    _fxMatrix.makeScale(scale, scale, scale);
+    _fxMatrix.setPosition(it.pos.x, it.pos.y, it.pos.z);
+    pool.mesh.setMatrixAt(it.index, _fxMatrix);
+  }
+  pool.mesh.instanceMatrix.needsUpdate = true;
+}
+
+// ---------------------------------------------------------------------------
+// Pixel heart system
+// ---------------------------------------------------------------------------
+const fxHeartMesh = new THREE.InstancedMesh(fxBoxGeometry, fxParticleMaterial, FX_CAP_HEART);
+fxHeartMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+fxHeartMesh.frustumCulled = false;
+fxHeartMesh.renderOrder = 6;
+const fxHeartItems = [];
+for (let i = 0; i < FX_CAP_HEART; i++) {
+  _fxColor.setRGB(1, 1, 1, THREE.LinearSRGBColorSpace);
+  fxHeartMesh.setMatrixAt(i, _fxZeroMatrix);
+  fxHeartMesh.setColorAt(i, _fxColor);
+  fxHeartItems.push({
+    localX: 0, localY: 0, sparkle: false,
+    startX: 0, startY: 0, startZ: 0,
+    vx: 0, vy: 0, size: 0, phase: 0
+  });
+}
+fxHeartMesh.instanceMatrix.needsUpdate = true;
+fxHeartMesh.instanceColor.needsUpdate = true;
+scene.add(fxHeartMesh);
+
+const fxHeartState = {
+  active: false, age: 0, life: 2.35, origin: new THREE.Vector3(),
+  sparkleDelay: .45
+};
+
+function fxHeartSpout(origin, normal) {
+  fxHeartState.active = true;
+  fxHeartState.age = 0;
+  fxHeartState.origin.copy(origin).addScaledVector(normal, .08);
+  for (let i = 0; i < FX_CAP_HEART; i++) {
+    const it = fxHeartItems[i];
+    const sparkle = i >= 40;
+    it.sparkle = sparkle;
+    let localX, localY;
+    if (!sparkle) {
+      const t = (i / 40) * TAU;
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+      localX = x * .052;
+      localY = (y + 2.75) * .052;
+      it.size = .100 + hash2(i * 2.7, 4.1) * .046;
+    } else {
+      const j = i - 40;
+      const t = hash2(j * 3.1 + 8.2, 1.7) * TAU;
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+      localX = x * .052;
+      localY = (y + 2.75) * .052;
+      it.size = .058 + hash2(j * 5.9 + 3.0, 7.3) * .04;
+      const a = hash2(j * 2.3 + 1.4, 9.8) * TAU;
+      it.vx = Math.cos(a) * (.7 + hash2(j * 4.7 + 5.5, 2.9) * .9);
+      it.vy = Math.sin(a) * (.7 + hash2(j * 6.1 + 2.2, 4.4) * .9);
+    }
+    it.localX = localX;
+    it.localY = localY;
+    it.startX = (Math.random() - .5) * .36;
+    it.startY = (Math.random() - .5) * .30;
+    it.startZ = (Math.random() - .5) * .36;
+    it.phase = Math.random() * TAU;
+    if (sparkle) {
+      if (Math.random() < .5) fxSetParticleColor(fxHeartMesh, i, 3.6, 3.8, 4.2);
+      else fxSetParticleColor(fxHeartMesh, i, 3.3, .18, 1.55);
+    } else {
+      if ((i % 5) === 0) fxSetParticleColor(fxHeartMesh, i, 3.5, 1.8, 2.6);
+      else fxSetParticleColor(fxHeartMesh, i, 3.2 + rand(0, .25), .15 + rand(0, .06), 1.35 + rand(0, .3));
+    }
+  }
+  fxHeartMesh.instanceColor.needsUpdate = true;
+}
+
+function fxUpdateHearts(dt) {
+  if (!fxHeartState.active) return;
+  fxHeartState.age += dt;
+  if (fxHeartState.age > fxHeartState.life) {
+    fxHeartState.active = false;
+    for (let i = 0; i < FX_CAP_HEART; i++) {
+      fxHeartMesh.setMatrixAt(i, _fxZeroMatrix);
+    }
+    fxHeartMesh.instanceMatrix.needsUpdate = true;
+    return;
+  }
+  const age = fxHeartState.age;
+  const rise = smoothstep(0, .45, age);
+  const apexAge = Math.max(0, age - .45);
+  _fxRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+  _fxUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  _fxV3.copy(fxHeartState.origin).addScaledVector(_fxWorldUp, 1.55 * rise + .075 * Math.sin(apexAge * 2.35));
+  const appear = smoothstep(0, .34, age);
+  const pulse = 1 + .10 * Math.sin(apexAge * 5.4) * Math.exp(-apexAge * .45) +
+    .20 * Math.exp(-apexAge * 9);
+  const fade = 1 - smoothstep(2.05, 2.35, age);
+  for (let i = 0; i < FX_CAP_HEART; i++) {
+    const it = fxHeartItems[i];
+    let scale;
+    if (it.sparkle && age >= .45) {
+      const a = apexAge;
+      _fxV1.copy(_fxV3).addScaledVector(_fxRight, it.localX + it.vx * a);
+      _fxV1.addScaledVector(_fxUp, it.localY + it.vy * a);
+      _fxV1.addScaledVector(_fxWorldUp, -.18 * a * a);
+      scale = it.size * (1 - clamp01(a / 1.8)) * fade;
+    } else {
+      _fxV2.copy(fxHeartState.origin).addScaledVector(_fxWorldUp, it.startY + 1.55 * rise).addScaledVector(_fxRight, it.startX).addScaledVector(_fxWorldUp, it.startZ * .4);
+      _fxV1.copy(_fxV3).addScaledVector(_fxRight, it.localX * appear * pulse).addScaledVector(_fxUp, it.localY * appear * pulse);
+      _fxV1.lerpVectors(_fxV2, _fxV1, smoothstep(0, .40, age));
+      scale = it.size * appear * pulse * fade;
+    }
+    if (scale < .004) {
+      fxHeartMesh.setMatrixAt(i, _fxZeroMatrix);
+      continue;
+    }
+    _fxQ.copy(camera.quaternion);
+    _fxScale.set(scale, scale, scale);
+    _fxMatrix.compose(_fxV1, _fxQ, _fxScale);
+    fxHeartMesh.setMatrixAt(i, _fxMatrix);
+  }
+  fxHeartMesh.instanceMatrix.needsUpdate = true;
+}
+
+// ---------------------------------------------------------------------------
+// Splash footprints and emit helpers
+// ---------------------------------------------------------------------------
+const fxSplashState = {
+  active: false, age: 0, x: 0, z: 0, radius: 1, baseRadius: 1,
+  strength: 0, baseStrength: 0
+};
+const fxRippleCooldown = [0];
+let fxWakeTimer = 0;
+let fxSpoutAccum = 0;
+let fxSpoutDropAccum = 0;
+let fxBubbleAccum = 0;
+
+function fxSplashTrigger(x, z, radius, strength) {
+  const current = fxSplashState.active ? fxSplashState.strength : 0;
+  if (strength < current * .55) return;
+  fxSplashState.active = true;
+  fxSplashState.age = 0;
+  fxSplashState.x = x;
+  fxSplashState.z = z;
+  fxSplashState.radius = radius;
+  fxSplashState.baseRadius = radius;
+  fxSplashState.strength = strength;
+  fxSplashState.baseStrength = strength;
+  oceanMaterial.uniforms.uSplash.value.set(x, z, radius, strength);
+}
+
+function fxBigImpact(x, z, waterY, strength, crownCount, dropCount, ringCount) {
+  const radius = 2.4 + strength * 3.4;
+  fxSplashTrigger(x, z, radius, Math.min(1.6, strength));
+  for (let i = 0; i < crownCount; i++) {
+    const a = Math.random() * TAU;
+    const r = Math.pow(Math.random(), .6) * (1.1 + strength * 1.7);
+    const out = rand(1.3, 5.2) * (.55 + strength * .35);
+    fxSpawnCrown(x + Math.cos(a) * r, waterY + rand(.02, .35), z + Math.sin(a) * r,
+      Math.cos(a) * out, rand(3.2, 7.8) * (.6 + strength * .35), Math.sin(a) * out,
+      rand(.13, .30), rand(.52, .95));
+  }
+  for (let i = 0; i < dropCount; i++) {
+    const a = Math.random() * TAU;
+    const r = Math.random() * (1.0 + strength * 1.8);
+    const out = rand(.6, 3.8) * (.6 + strength * .3);
+    fxSpawnDrop(x + Math.cos(a) * r, waterY + rand(.15, .75), z + Math.sin(a) * r,
+      Math.cos(a) * out, rand(3.4, 8.8) * (.65 + strength * .30), Math.sin(a) * out,
+      rand(.07, .17), rand(.9, 1.6), Math.random() < .32 ? 1 : 0, i % 24 === 0 ? .34 : 0);
+  }
+  for (let i = 0; i < ringCount; i++) {
+    spawnRipple(x + rand(-.15, .15), z + rand(-.15, .15), shared.uTime.value + i * .16,
+      Math.min(1.25, strength * (.78 - i * .035)) + .18);
+  }
+}
+
+function fxTipDroplets(point, count, power) {
+  for (let i = 0; i < count; i++) {
+    fxSpawnDrop(point.x + rand(-.18, .18), point.y + rand(-.05, .18), point.z + rand(-.18, .18),
+      rand(-1.1, 1.1) * power, rand(.6, 2.8) * power, rand(-1.1, 1.1) * power,
+      rand(.06, .14), rand(.6, 1.05), Math.random() < .35 ? 1 : 0, 0);
+  }
+}
+
+function fxSurfaceBurst(x, z, waterY, strength, count) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * TAU;
+    const out = rand(.6, 2.8) * strength;
+    fxSpawnDrop(x + Math.cos(a) * rand(.1, .8), waterY + rand(.05, .4), z + Math.sin(a) * rand(.1, .8),
+      Math.cos(a) * out, rand(2.4, 5.6) * (.7 + strength * .3), Math.sin(a) * out,
+      rand(.06, .15), rand(.7, 1.2), Math.random() < .3 ? 1 : 0, 0);
+  }
+}
+
+function fxUpdateWakeAndEmit(dt, time) {
+  sampleOcean(whale.pos.x, whale.pos.z, time, oceanProbeFx);
+  const depth = whale.pos.y - oceanProbeFx.height;
+
+  // Persistent foam footprint around the whale.
+  const foam = smoothstep(-2.4, .3, depth) * clamp01(whale.speed / 6.6);
+  const foamTarget = Math.min(.72, foam * .62 + (whale.spoutTime > 0 ? .08 : 0));
+  oceanMaterial.uniforms.uWhaleFoam.value.set(whale.pos.x, whale.pos.z, 4.9 + foam * .7, foamTarget);
+  const dive = smoothstep(.55, 2.3, -depth);
+  oceanMaterial.uniforms.uOceanOpacity.value = OCEAN_SURFACE_OPACITY + (OCEAN_DIVE_OPACITY - OCEAN_SURFACE_OPACITY) * dive;
+
+  // Wake rings at the tail while near the surface.
+  fxWakeTimer -= dt;
+  if (fxWakeTimer <= 0 && depth > -1.25 && whale.speed > 2.0) {
+    const tail = whaleRig.ringCenters[TORSO_RINGS - 2];
+    spawnRipple(tail.x + rand(-.35, .35), tail.z + rand(-.35, .35), time, .38 + rand(0, .26));
+    fxWakeTimer = .095;
+  } else if (fxWakeTimer < 0) {
+    fxWakeTimer = 0;
+  }
+
+  // Blowhole spout emission.
+  if (whale.spoutTime > 0) {
+    const power = whale.spoutPower || 1;
+    whale.spoutTime = Math.max(0, whale.spoutTime - dt);
+    fxSpoutAccum += dt * 88 * power;
+    let guard = 0;
+    while (fxSpoutAccum >= 1 && guard < 10) {
+      fxSpoutAccum -= 1;
+      guard++;
+      _fxV1.copy(whaleRig.blowholePos).addScaledVector(whaleRig.blowholeNormal, rand(.02, .14));
+      _fxV2.set(0, 1, 0).multiplyScalar(.60).addScaledVector(whaleRig.blowholeNormal, .80).normalize();
+      const sp = rand(2.4, 6.0) * power;
+      fxSpawnMist(
+        _fxV1.x + rand(-.10, .10), _fxV1.y + rand(0, .12), _fxV1.z + rand(-.10, .10),
+        _fxV2.x * sp + rand(-.9, .9), _fxV2.y * sp * .85 + rand(-.25, .55), _fxV2.z * sp + rand(-.9, .9),
+        rand(.075, .13), rand(.16, .27), rand(1.1, 1.65), (Math.floor(fxSpoutAccum * 7) % 2) ? 1 : 0
+      );
+    }
+    fxSpoutDropAccum += dt * 20 * power;
+    while (fxSpoutDropAccum >= 1) {
+      fxSpoutDropAccum -= 1;
+      fxSpawnDrop(
+        whaleRig.blowholePos.x + rand(-.14, .14), whaleRig.blowholePos.y + rand(0, .2), whaleRig.blowholePos.z + rand(-.14, .14),
+        whaleRig.blowholeNormal.x * rand(.3, 1.3) + rand(-.8, .8),
+        rand(1.8, 4.4) * power,
+        whaleRig.blowholeNormal.z * rand(.3, 1.3) + rand(-.8, .8),
+        rand(.055, .11), rand(.6, 1.1), Math.random() < .35 ? 1 : 0, 0
+      );
+    }
+  } else {
+    fxSpoutAccum = 0;
+    fxSpoutDropAccum = 0;
+  }
+
+  // Gathering bubble trail.
+  if (whale.bubbleTime > 0) {
+    whale.bubbleTime = Math.max(0, whale.bubbleTime - dt);
+    fxBubbleAccum += dt * 54;
+    while (fxBubbleAccum >= 1) {
+      fxBubbleAccum -= 1;
+      const pick = Math.random();
+      let p;
+      if (pick < .34) p = whaleRig.ringCenters[58];
+      else if (pick < .48) p = whaleRig.flipperTipR;
+      else if (pick < .62) p = whaleRig.flipperTipL;
+      else if (pick < .82) p = whaleRig.ringCenters[50];
+      else p = whaleRig.ringCenters[38];
+      fxSpawnBubble(
+        p.x + rand(-.65, .65), p.y + rand(-.35, .45), p.z + rand(-.65, .65),
+        rand(-.35, .35), rand(.32, .95), rand(-.35, .35),
+        rand(.055, .15), rand(2.1, 3.2)
+      );
+    }
+  } else {
+    fxBubbleAccum = 0;
+  }
+}
+
+function fxUpdate(dt) {
+  const time = shared.uTime.value;
+  if (fxRippleCooldown[0] > 0) fxRippleCooldown[0] -= dt;
+
+  // Splash footprint fades and widens.
+  if (fxSplashState.active) {
+    fxSplashState.age += dt;
+    const decay = Math.exp(-fxSplashState.age * 1.15);
+    const strength = fxSplashState.baseStrength * decay;
+    if (strength < .003) {
+      fxSplashState.active = false;
+      oceanMaterial.uniforms.uSplash.value.set(0, 0, 1, 0);
+    } else {
+      const radius = fxSplashState.baseRadius + fxSplashState.age * 1.55;
+      fxSplashState.strength = strength;
+      fxSplashState.radius = radius;
+      oceanMaterial.uniforms.uSplash.value.set(fxSplashState.x, fxSplashState.z, radius, strength);
+    }
+  }
+
+  fxUpdatePool(fxDropPool, dt, time, fxRippleCooldown);
+  fxUpdatePool(fxCrownPool, dt, time, fxRippleCooldown);
+  fxUpdatePool(fxMistPool, dt, time, fxRippleCooldown);
+  fxUpdatePool(fxBubblePool, dt, time, fxRippleCooldown);
+  fxUpdateHearts(dt);
+  fxUpdateWakeAndEmit(dt, time);
+}
+// ---------------------------------------------------------------------------
+// Lazy WebAudio: ambient tide, whale songs, spout and splash
+// ---------------------------------------------------------------------------
+const audio = (function () {
+  let ctx = null;
+  let master = null;
+  let compressor = null;
+  let ambientBus = null;
+  let songBus = null;
+  let songDelay = null;
+  let noiseBuffer = null;
+  let brownBuffer = null;
+  let unlocked = false;
+  let supported = !!(window.AudioContext || window.webkitAudioContext);
+  let enabled = true;
+  let ambientBuilt = false;
+
+  function refreshLabel() {
+    if (!soundLabelEl) return;
+    if (!supported) {
+      soundLabelEl.textContent = 'SOUND N/A';
+      return;
+    }
+    soundLabelEl.textContent = enabled ? 'SOUND ON' : 'SOUND OFF';
+  }
+
+  function buildNoise(seconds, brown) {
+    const len = Math.max(1, Math.floor(ctx.sampleRate * seconds));
+    const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    if (brown) {
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        last = (last + .02 * white) / 1.02;
+        data[i] = clamp(last * 3.2, -1, 1);
+      }
+    } else {
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = .99886 * b0 + white * .0555179;
+        b1 = .99332 * b1 + white * .0750759;
+        b2 = .96900 * b2 + white * .1538520;
+        b3 = .86650 * b3 + white * .3104856;
+        b4 = .55000 * b4 + white * .5329522;
+        b5 = -.76160 * b5 - white * .0168980;
+        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * .5362) * .11;
+        b6 = white * .115926;
+      }
+    }
+    return buffer;
+  }
+
+  function buildAmbient() {
+    if (ambientBuilt || !ctx) return;
+    ambientBuilt = true;
+    ambientBus = ctx.createGain();
+    ambientBus.gain.value = .72;
+    ambientBus.connect(master);
+
+    // Deep rolling water.
+    const rumbleSrc = ctx.createBufferSource();
+    rumbleSrc.buffer = brownBuffer;
+    rumbleSrc.loop = true;
+    const rumbleFilter = ctx.createBiquadFilter();
+    rumbleFilter.type = 'lowpass';
+    rumbleFilter.frequency.value = 170;
+    rumbleFilter.Q.value = .6;
+    const rumbleGain = ctx.createGain();
+    rumbleGain.gain.value = .17;
+    rumbleSrc.connect(rumbleFilter).connect(rumbleGain).connect(ambientBus);
+
+    const rumbleLfo = ctx.createOscillator();
+    rumbleLfo.type = 'sine';
+    rumbleLfo.frequency.value = .047;
+    const rumbleLfoGain = ctx.createGain();
+    rumbleLfoGain.gain.value = .042;
+    rumbleLfo.connect(rumbleLfoGain).connect(rumbleGain.gain);
+    rumbleLfo.start();
+
+    // Moving surface air.
+    const surfSrc = ctx.createBufferSource();
+    surfSrc.buffer = noiseBuffer;
+    surfSrc.loop = true;
+    const surfFilter = ctx.createBiquadFilter();
+    surfFilter.type = 'lowpass';
+    surfFilter.frequency.value = 620;
+    surfFilter.Q.value = .55;
+    const surfGain = ctx.createGain();
+    surfGain.gain.value = .036;
+    surfSrc.connect(surfFilter).connect(surfGain).connect(ambientBus);
+
+    const surfSweep = ctx.createOscillator();
+    surfSweep.type = 'sine';
+    surfSweep.frequency.value = .071;
+    const surfSweepGain = ctx.createGain();
+    surfSweepGain.gain.value = 230;
+    surfSweep.connect(surfSweepGain).connect(surfFilter.frequency);
+    surfSweep.start();
+
+    const surfLevel = ctx.createOscillator();
+    surfLevel.type = 'sine';
+    surfLevel.frequency.value = .063;
+    const surfLevelGain = ctx.createGain();
+    surfLevelGain.gain.value = .024;
+    surfLevel.connect(surfLevelGain).connect(surfGain.gain);
+    surfLevel.start();
+
+    // High airy hiss which fades in and out slower than the swell.
+    const hissSrc = ctx.createBufferSource();
+    hissSrc.buffer = noiseBuffer;
+    hissSrc.loop = true;
+    hissSrc.playbackRate.value = 1.31;
+    const hissFilter = ctx.createBiquadFilter();
+    hissFilter.type = 'highpass';
+    hissFilter.frequency.value = 2400;
+    const hissGain = ctx.createGain();
+    hissGain.gain.value = .007;
+    hissSrc.connect(hissFilter).connect(hissGain).connect(ambientBus);
+
+    const hissLfo = ctx.createOscillator();
+    hissLfo.type = 'sine';
+    hissLfo.frequency.value = .033;
+    const hissLfoGain = ctx.createGain();
+    hissLfoGain.gain.value = .006;
+    hissLfo.connect(hissLfoGain).connect(hissGain.gain);
+    hissLfo.start();
+
+    rumbleSrc.start();
+    surfSrc.start();
+    hissSrc.start();
+  }
+
+  function buildEffectBuses() {
+    if (!ctx) return;
+    songBus = ctx.createGain();
+    songBus.gain.value = .52;
+    const songDry = ctx.createGain();
+    songDry.gain.value = .88;
+    songBus.connect(songDry).connect(master);
+
+    songDelay = ctx.createDelay(1.4);
+    songDelay.delayTime.value = .38;
+    const feedback = ctx.createGain();
+    feedback.gain.value = .33;
+    const wet = ctx.createGain();
+    wet.gain.value = .27;
+    const wetFilter = ctx.createBiquadFilter();
+    wetFilter.type = 'lowpass';
+    wetFilter.frequency.value = 1400;
+    songBus.connect(songDelay);
+    songDelay.connect(feedback).connect(songDelay);
+    songDelay.connect(wetFilter).connect(wet).connect(master);
+  }
+
+  function ensureContext() {
+    if (ctx) return true;
+    if (!supported) { refreshLabel(); return false; }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = enabled ? .62 : 0;
+      compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -17;
+      compressor.knee.value = 16;
+      compressor.ratio.value = 4.5;
+      compressor.attack.value = .004;
+      compressor.release.value = .22;
+      master.connect(compressor).connect(ctx.destination);
+      noiseBuffer = buildNoise(3.2, false);
+      brownBuffer = buildNoise(3.6, true);
+      buildEffectBuses();
+      buildAmbient();
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(function () {});
+      }
+      return true;
+    } catch (err) {
+      supported = false;
+      ctx = null;
+      refreshLabel();
+      return false;
+    }
+  }
+
+  function unlock() {
+    if (unlocked) {
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(function () {});
+      return unlocked;
+    }
+    if (!ensureContext()) return false;
+    unlocked = true;
+    audioUnlockedAtBoot = true;
+    refreshLabel();
+    return true;
+  }
+
+  function setEnabled(value) {
+    enabled = !!value;
+    if (enabled) unlock();
+    if (master && ctx) {
+      const now = ctx.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setTargetAtTime(enabled ? .62 : 0, now, .035);
+    }
+    refreshLabel();
+    return enabled;
+  }
+
+  function toggle() {
+    return setEnabled(!enabled);
+  }
+
+  function noiseBurst(opts) {
+    if (!ctx || !enabled) return;
+    const now = ctx.currentTime + (opts.delay || 0);
+    const dur = opts.duration || .4;
+    const src = ctx.createBufferSource();
+    src.buffer = opts.buffer || noiseBuffer;
+    src.loop = true;
+    if (opts.rate) src.playbackRate.value = opts.rate;
+    const filter = ctx.createBiquadFilter();
+    filter.type = opts.type || 'bandpass';
+    filter.frequency.setValueAtTime(Math.max(20, opts.f0 || 800), now);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(20, opts.f1 || opts.f0 || 300), now + dur);
+    filter.Q.value = opts.q === undefined ? 1.0 : opts.q;
+    const g = ctx.createGain();
+    const peak = Math.max(.0002, opts.gain || .1);
+    g.gain.setValueAtTime(.0001, now);
+    g.gain.exponentialRampToValueAtTime(peak, now + (opts.attack || .015));
+    g.gain.exponentialRampToValueAtTime(.0001, now + dur);
+    src.connect(filter).connect(g);
+    if (opts.pan !== undefined && ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner();
+      p.pan.value = clamp(opts.pan, -1, 1);
+      g.connect(p).connect(master);
+    } else {
+      g.connect(master);
+    }
+    src.start(now);
+    src.stop(now + dur + .08);
+  }
+
+  function tone(opts) {
+    if (!ctx || !enabled) return;
+    const now = ctx.currentTime + (opts.delay || 0);
+    const dur = opts.duration || .5;
+    const osc = ctx.createOscillator();
+    osc.type = opts.wave || 'sine';
+    osc.frequency.setValueAtTime(Math.max(20, opts.f0), now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, opts.f1), now + dur);
+    const g = ctx.createGain();
+    const peak = Math.max(.0002, opts.gain || .1);
+    g.gain.setValueAtTime(.0001, now);
+    g.gain.exponentialRampToValueAtTime(peak, now + (opts.attack || .01));
+    g.gain.exponentialRampToValueAtTime(.0001, now + dur);
+    osc.connect(g).connect(master);
+    osc.start(now);
+    osc.stop(now + dur + .06);
+  }
+
+  function songNote(f0, f1, delay, duration, gain, formant, pan) {
+    if (!ctx || !enabled) return;
+    const now = ctx.currentTime + delay;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(formant * .62, now);
+    filter.frequency.linearRampToValueAtTime(formant, now + duration * .45);
+    filter.frequency.linearRampToValueAtTime(formant * .78, now + duration);
+    filter.Q.value = 1.65;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(.0001, now);
+    g.gain.linearRampToValueAtTime(gain, now + .16);
+    g.gain.linearRampToValueAtTime(gain * .68, now + duration * .56);
+    g.gain.linearRampToValueAtTime(.0001, now + duration);
+
+    const main = ctx.createOscillator();
+    main.type = 'sine';
+    main.frequency.setValueAtTime(Math.max(30, f0), now);
+    main.frequency.exponentialRampToValueAtTime(Math.max(30, f1), now + duration * .9);
+
+    const harmony = ctx.createOscillator();
+    harmony.type = 'triangle';
+    harmony.frequency.setValueAtTime(Math.max(30, f0 * 2.005), now);
+    harmony.frequency.exponentialRampToValueAtTime(Math.max(30, f1 * 2.005), now + duration * .9);
+    const harmonyGain = ctx.createGain();
+    harmonyGain.gain.value = .16;
+
+    const sub = ctx.createOscillator();
+    sub.type = 'triangle';
+    sub.frequency.setValueAtTime(Math.max(20, f0 * .5), now);
+    sub.frequency.exponentialRampToValueAtTime(Math.max(20, f1 * .5), now + duration * .9);
+    const subGain = ctx.createGain();
+    subGain.gain.value = .12;
+
+    const vibrato = ctx.createOscillator();
+    vibrato.type = 'sine';
+    vibrato.frequency.value = 4.6 + Math.random() * 1.4;
+    const vibratoGain = ctx.createGain();
+    vibratoGain.gain.setValueAtTime(0, now);
+    vibratoGain.gain.linearRampToValueAtTime(7.5, now + .35);
+    vibrato.connect(vibratoGain).connect(main.frequency);
+
+    main.connect(filter);
+    harmony.connect(harmonyGain).connect(filter);
+    sub.connect(subGain).connect(filter);
+    filter.connect(g);
+
+    if (ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner();
+      p.pan.value = clamp(pan, -1, 1);
+      g.connect(p).connect(songBus);
+    } else {
+      g.connect(songBus);
+    }
+
+    const stopAt = now + duration + .15;
+    main.start(now); main.stop(stopAt);
+    harmony.start(now); harmony.stop(stopAt);
+    sub.start(now); sub.stop(stopAt);
+    vibrato.start(now); vibrato.stop(stopAt);
+  }
+
+  function spout(power) {
+    if (!ctx || !enabled) return;
+    const p = clamp(power === undefined ? 1 : power, .2, 1.4);
+    noiseBurst({ type: 'bandpass', f0: 1050, f1: 2500, q: .75, gain: .20 * p, duration: .38, attack: .045 });
+    noiseBurst({ type: 'highpass', f0: 1500, f1: 900, q: .5, gain: .055 * p, duration: .28, attack: .06, delay: .03 });
+    noiseBurst({ type: 'lowpass', f0: 380, f1: 170, q: .6, gain: .075 * p, duration: .32, attack: .05, delay: .02 });
+  }
+
+  function splash(impact) {
+    if (!ctx || !enabled) return;
+    const s = clamp(impact === undefined ? 1 : impact, .15, 1.7);
+    tone({ f0: 145, f1: 36, wave: 'sine', gain: .30 * s, duration: .58, attack: .006 });
+    noiseBurst({ type: 'lowpass', f0: 2800, f1: 230, q: .75, gain: .27 * s, duration: .70, attack: .008 });
+    noiseBurst({ type: 'bandpass', f0: 1900, f1: 520, q: .85, gain: .12 * s, duration: .48, attack: .012, delay: .015 });
+    if (s > .8) {
+      noiseBurst({ type: 'highpass', f0: 1700, f1: 700, q: .5, gain: .09 * s, duration: .34, attack: .02, delay: .03 });
+    }
+  }
+
+  function plish(strength) {
+    if (!ctx || !enabled) return;
+    const s = clamp(strength === undefined ? 1 : strength, .15, 1.4);
+    noiseBurst({ type: 'bandpass', f0: 1500, f1: 480, q: 1.1, gain: .075 * s, duration: .22, attack: .006 });
+    tone({ f0: 300, f1: 86, wave: 'sine', gain: .055 * s, duration: .25, attack: .005 });
+  }
+
+  function whoosh(strength) {
+    if (!ctx || !enabled) return;
+    const s = clamp(strength === undefined ? 1 : strength, .2, 1.5);
+    noiseBurst({ type: 'lowpass', f0: 280, f1: 1300, q: .6, gain: .12 * s, duration: .34, attack: .06 });
+  }
+
+  function tailSlam(strength) {
+    if (!ctx || !enabled) return;
+    const s = clamp(strength === undefined ? 1 : strength, .3, 1.7);
+    tone({ f0: 105, f1: 34, wave: 'sine', gain: .34 * s, duration: .5, attack: .004 });
+    noiseBurst({ type: 'lowpass', f0: 1900, f1: 180, q: .7, gain: .24 * s, duration: .5, attack: .005 });
+  }
+
+  function hero() {
+    if (!ctx || !enabled) return;
+    songNote(190, 410, 0, 1.25, .16, 760, -.25);
+    songNote(360, 255, .24, 1.4, .15, 1040, -.05);
+    songNote(255, 530, .53, 1.3, .17, 880, .18);
+    songNote(500, 240, .86, 1.55, .14, 720, .32);
+    songNote(150, 260, .2, 1.7, .10, 420, .0);
+  }
+
+  function bellySong() {
+    if (!ctx || !enabled) return;
+    songNote(165, 225, 0, 1.5, .15, 470, -.22);
+    songNote(215, 140, .43, 1.75, .13, 560, .22);
+    songNote(140, 255, 1.0, 1.9, .12, 640, -.08);
+    songNote(255, 180, 1.55, 1.8, .10, 520, .18);
+  }
+
+  function spySong() {
+    if (!ctx || !enabled) return;
+    songNote(300, 600, 0, 1.25, .16, 830, -.12);
+    songNote(520, 350, .32, 1.3, .14, 1020, .16);
+    songNote(350, 680, .72, 1.2, .11, 900, .02);
+  }
+
+  function heart() {
+    if (!ctx || !enabled) return;
+    songNote(680, 900, 0, .5, .055, 1500, -.15);
+    songNote(900, 1240, .12, .62, .045, 1900, .15);
+  }
+
+  // Keep the label truthful when support is unavailable.
+  refreshLabel();
+
+  return {
+    unlock: unlock,
+    toggle: toggle,
+    setEnabled: setEnabled,
+    isEnabled: function () { return enabled; },
+    isUnlocked: function () { return unlocked; },
+    spout: spout,
+    splash: splash,
+    plish: plish,
+    whoosh: whoosh,
+    tailSlam: tailSlam,
+    hero: hero,
+    bellySong: bellySong,
+    spySong: spySong,
+    heart: heart
+  };
+})();
+// ---------------------------------------------------------------------------
+// Whale director: surface weave, porpoise leaps, breach, belly roll and spy hop
+// ---------------------------------------------------------------------------
+whale.spoutTime = 0;
+whale.spoutPower = 1;
+whale.bubbleTime = 0;
+
+const BEHAVIOR_TYPES = ['surface', 'porpoise', 'surface', 'hero', 'surface', 'belly', 'surface', 'spy'];
+
+// Surface steps: duration, scheduled spout times, weave swing and target speed.
+const SURFACE_CONFIG = [
+  { duration: 8.4, spouts: [1.0, 5.0], weaveAmp: .62, speed: 7.5 },
+  null,
+  { duration: 5.0, spouts: [1.9], weaveAmp: .58, speed: 7.4 },
+  null,
+  { duration: 5.6, spouts: [1.2, 4.0], weaveAmp: .68, speed: 7.6 },
+  null,
+  { duration: 5.0, spouts: [1.5], weaveAmp: .55, speed: 7.3 },
+  null
+];
+
+const BEHAVIOR_G = 19.5;
+const HERO_ANGLE = 55 * Math.PI / 180;
+const HERO_DEPTH = 3.5;
+const HERO_APEX = 6.4;
+const HERO_GATHER = 1.55;
+const HERO_RECOVER = .95;
+const PORPOISE_APEX = 2.4;
+const PORPOISE_SPEED = 10.8;
+const PORPOISE_LAUNCH_DRAFT = .46;
+const BELLY_DURATION = 9.0;
+const SPY_RISE = 1.25;
+const SPY_HOLD = 1.9;
+const SPY_ARC = .75;
+const SPY_SLAM = .16;
+const SPY_RECOVER = .95;
+
+const director = {
+  index: 0,
+  type: 'surface',
+  time: 0,
+  phase: '',
+  phaseTime: 0,
+  duration: 0,
+  spoutTimes: [],
+  spoutMask: 0,
+  yawBase: 0,
+  weaveOffset: 0,
+  weavePhase: 0,
+  weaveAmp: 0,
+  weaveRate: 1.15,
+  speedTarget: 7.5,
+  prevYaw: 0,
+  leap: 0,
+  airTime: 0,
+  airDuration: 0,
+  airSpeed: 0,
+  launchY: 0,
+  launchX: 0,
+  launchZ: 0,
+  vy: 0,
+  apexTime: 0,
+  apexFired: false,
+  leftWater: false,
+  sprayTimer: 0,
+  sprayCount: 0,
+  rollStart: 0,
+  heroYaw: 0,
+  songFired: false,
+  puffFired: false,
+  slamFired: false
+};
+
+const lure = { active: false, x: 0, z: 0, until: 0 };
+let heroReturnIndex = 4;
+let heroQueued = false;
+
+const _behV1 = new THREE.Vector3();
+const _behV2 = new THREE.Vector3();
+const _behV3 = new THREE.Vector3();
+const _heroTipVectors = [
+  whaleRig.flipperTipL, whaleRig.flipperTipR,
+  whaleRig.flukeTipL, whaleRig.flukeTipR
+];
+
+function setStatusLabel(text) {
+  if (statusModeEl && statusModeEl.textContent !== text) {
+    statusModeEl.textContent = text;
+  }
+}
+
+function wrapAngle(angle) {
+  return Math.atan2(Math.sin(angle), Math.cos(angle));
+}
+
+function setLure(x, z, duration) {
+  lure.active = true;
+  lure.x = x;
+  lure.z = z;
+  lure.until = shared.uTime.value + (duration === undefined ? 4.8 : duration);
+}
+
+function clearLure() {
+  lure.active = false;
+}
+
+function nextLureYaw() {
+  if (!lure.active) return null;
+  const dx = lure.x - whale.pos.x;
+  const dz = lure.z - whale.pos.z;
+  if (dx * dx + dz * dz < .09) return null;
+  return Math.atan2(dx, dz);
+}
+
+function moveWhale(dt, speed) {
+  whale.pos.x += Math.sin(whale.yaw) * speed * dt;
+  whale.pos.z += Math.cos(whale.yaw) * speed * dt;
+}
+
+function dampFlippers(targetL, targetR, lambda, dt) {
+  whale.flipperL = damp(whale.flipperL, targetL, lambda, dt);
+  whale.flipperR = damp(whale.flipperR, targetR, lambda, dt);
+}
+
+function seaHeightAtWhale(time) {
+  sampleOcean(whale.pos.x, whale.pos.z, time, oceanProbe);
+  return oceanProbe.height;
+}
+
+function manualReturnIndex() {
+  let next = (director.index + 1) % BEHAVIOR_TYPES.length;
+  if (next === 3) next = 4;
+  return next;
+}
+
+// ---------------------------------------------------------------------------
+// Surface
+// ---------------------------------------------------------------------------
+function initSurface(index) {
+  const cfg = SURFACE_CONFIG[index];
+  director.type = 'surface';
+  director.phase = 'surface';
+  director.phaseTime = 0;
+  director.duration = cfg.duration;
+  director.spoutTimes = cfg.spouts;
+  director.spoutMask = 0;
+  director.yawBase = whale.yaw;
+  director.weaveOffset = 0;
+  director.weavePhase = 0;
+  director.weaveAmp = cfg.weaveAmp;
+  director.weaveRate = 1.15;
+  director.speedTarget = cfg.speed;
+  director.prevYaw = whale.yaw;
+  whale.swimIntensity = .85;
+  setStatusLabel('SURFACE WEAVE + SPOUT');
+}
+
+function fireSurfaceSpouts() {
+  const times = director.spoutTimes;
+  for (let i = 0; i < times.length; i++) {
+    const bit = 1 << i;
+    if ((director.spoutMask & bit) === 0 && director.time >= times[i]) {
+      director.spoutMask |= bit;
+      whale.spoutTime = .64;
+      whale.spoutPower = rand(.92, 1.08);
+      audio.spout(whale.spoutPower);
+    }
+  }
+}
+
+function updateSurface(dt) {
+  const s = director;
+
+  let desired = s.yawBase;
+  const lureYaw = nextLureYaw();
+  if (lureYaw !== null) desired = lureYaw;
+  s.yawBase = dampAngle(s.yawBase, desired, lureYaw === null ? .08 : .46, dt);
+
+  s.weavePhase += s.weaveRate * dt;
+  const weaveTarget = s.weaveAmp * Math.sin(s.weavePhase);
+  s.weaveOffset = damp(s.weaveOffset, weaveTarget, 2.4, dt);
+  whale.yaw = s.yawBase + s.weaveOffset;
+
+  let yawRate = 0;
+  if (dt > 1e-4) {
+    yawRate = angleDelta(s.prevYaw, whale.yaw) / dt;
+    s.prevYaw = whale.yaw;
+  }
+  const bank = -clamp(yawRate * 1.35, -1, 1) * .52;
+  whale.roll = damp(whale.roll, bank, 2.3, dt);
+
+  whale.speed = damp(whale.speed, s.speedTarget, 1.0, dt);
+  moveWhale(dt, whale.speed);
+
+  const sea = seaHeightAtWhale(shared.uTime.value);
+  whale.pos.y = damp(whale.pos.y, sea + .46, 5.5, dt);
+  whale.pitch = damp(whale.pitch, 0, 2.2, dt);
+  whale.tailExtra = damp(whale.tailExtra, 0, 2.5, dt);
+  whale.tailPitch = damp(whale.tailPitch, 0, 3.0, dt);
+
+  const leftUpper = smoothstep(-.04, .34, -whale.roll);
+  const rightUpper = smoothstep(-.04, .34, whale.roll);
+  const flap = Math.sin(whale.swimPhase * 1.25 + .45);
+  dampFlippers(
+    -.08 - leftUpper * (.33 + .11 * flap) + rightUpper * .04,
+    .08 + rightUpper * (.33 + .11 * flap) - leftUpper * .04,
+    2.7, dt
+  );
+
+  fireSurfaceSpouts();
+
+  if (s.time >= s.duration) {
+    beginBehavior((s.index + 1) % BEHAVIOR_TYPES.length);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Porpoise leaps
+// ---------------------------------------------------------------------------
+function initPorpoise() {
+  director.type = 'porpoise';
+  director.phase = 'prep';
+  director.phaseTime = 0;
+  director.leap = 0;
+  director.sprayTimer = 0;
+  director.apexFired = false;
+  whale.swimIntensity = 1.0;
+  whale.bubbleTime = 0;
+  setStatusLabel('PORPOISE LEAPS // LEAP 1 OF 3');
+}
+
+function porpoiseLaunchPitch() {
+  return .68;
+}
+
+function startPorpoisePrep() {
+  director.phase = 'prep';
+  director.phaseTime = 0;
+  director.apexFired = false;
+  setStatusLabel('PORPOISE LEAPS // LEAP ' + Math.min(3, director.leap + 1) + ' OF 3');
+}
+
+function launchPorpoise() {
+  const sea = seaHeightAtWhale(shared.uTime.value);
+  const apex = sea + PORPOISE_APEX;
+  let rise = apex - whale.pos.y;
+  if (rise < .35) rise = .35;
+  const vy = Math.sqrt(2 * BEHAVIOR_G * rise);
+  director.phase = 'air';
+  director.phaseTime = 0;
+  director.airTime = 0;
+  director.vy = vy;
+  director.airSpeed = PORPOISE_SPEED;
+  director.apexTime = vy / BEHAVIOR_G;
+  director.apexFired = false;
+  whale.speed = PORPOISE_SPEED;
+  whale.roll = damp(whale.roll, 0, 4, .016);
+  whale.pitch = Math.atan2(vy, PORPOISE_SPEED);
+  whale.bubbleTime = 0;
+
+  fxBigImpact(whale.pos.x, whale.pos.z, sea, .55, 24, 40, 3);
+  addCameraTrauma(.04);
+  audio.whoosh(.6);
+  audio.splash(.42);
+  setStatusLabel('PORPOISE LEAPS // AIRBORNE ' + (director.leap + 1) + '/3');
+}
+
+function landPorpoise(sea) {
+  director.phase = 'recover';
+  director.phaseTime = 0;
+  whale.pos.y = sea - .28;
+  fxBigImpact(whale.pos.x, whale.pos.z, sea, .62, 34, 52, 4);
+  addCameraTrauma(.05);
+  audio.splash(.58);
+  setStatusLabel('PORPOISE LEAPS // RECOVER');
+}
+
+function updatePorpoise(dt) {
+  const s = director;
+  if (s.phase === 'prep') {
+    s.phaseTime += dt;
+    whale.speed = damp(whale.speed, PORPOISE_SPEED, 3.4, dt);
+    moveWhale(dt, whale.speed);
+    const sea = seaHeightAtWhale(shared.uTime.value);
+    whale.pos.y = damp(whale.pos.y, sea + PORPOISE_LAUNCH_DRAFT, 6.0, dt);
+    whale.pitch = damp(whale.pitch, porpoiseLaunchPitch(), 3.5, dt);
+    whale.roll = damp(whale.roll, 0, 3.0, dt);
+    whale.tailExtra = damp(whale.tailExtra, 0, 3.0, dt);
+    whale.tailPitch = damp(whale.tailPitch, 0, 3.0, dt);
+    dampFlippers(-.04, .04, 3.0, dt);
+    if (s.phaseTime >= .30) {
+      launchPorpoise();
+    }
+    return;
+  }
+
+  if (s.phase === 'air') {
+    s.phaseTime += dt;
+    s.airTime += dt;
+    s.vy -= BEHAVIOR_G * dt;
+    whale.pos.y += s.vy * dt;
+    whale.pos.x += Math.sin(whale.yaw) * s.airSpeed * dt;
+    whale.pos.z += Math.cos(whale.yaw) * s.airSpeed * dt;
+    whale.pitch = Math.atan2(s.vy, s.airSpeed);
+    whale.roll = damp(whale.roll, 0, 3.0, dt);
+    whale.tailExtra = damp(whale.tailExtra, 0, 3.0, dt);
+    whale.tailPitch = damp(whale.tailPitch, 0, 3.0, dt);
+    whale.speed = s.airSpeed;
+    const wave = Math.sin(whale.swimPhase * 1.6);
+    dampFlippers(-.16 - .06 * wave, .16 + .06 * wave, 2.8, dt);
+    if (!s.apexFired && s.vy <= 0) {
+      s.apexFired = true;
+      addCameraTrauma(.025);
+    }
+    const sea = seaHeightAtWhale(shared.uTime.value);
+    if (s.vy < 0 && whale.pos.y <= sea - .28) {
+      landPorpoise(sea);
+    }
+    return;
+  }
+
+  // Recovery after a landing.
+  s.phaseTime += dt;
+  whale.speed = damp(whale.speed, PORPOISE_SPEED, 2.0, dt);
+  moveWhale(dt, whale.speed);
+  const sea = seaHeightAtWhale(shared.uTime.value);
+  whale.pos.y = damp(whale.pos.y, sea + .46, 5.2, dt);
+  whale.pitch = damp(whale.pitch, 0, 3.2, dt);
+  whale.roll = damp(whale.roll, 0, 3.2, dt);
+  whale.tailExtra = damp(whale.tailExtra, 0, 3.2, dt);
+  whale.tailPitch = damp(whale.tailPitch, 0, 3.2, dt);
+  dampFlippers(-.05, .05, 3.0, dt);
+
+  if (s.phaseTime >= .30) {
+    if (heroQueued) {
+      heroQueued = false;
+      beginHero();
+      return;
+    }
+    s.leap += 1;
+    if (s.leap >= 3) {
+      beginBehavior((s.index + 1) % BEHAVIOR_TYPES.length);
+    } else {
+      startPorpoisePrep();
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Breach
+// ---------------------------------------------------------------------------
+function initHero() {
+  director.type = 'hero';
+  director.index = 3;
+  director.time = 0;
+  director.phase = 'gather';
+  director.phaseTime = 0;
+  director.heroYaw = whale.yaw;
+  director.airTime = 0;
+  director.apexFired = false;
+  director.leftWater = false;
+  director.sprayTimer = 0;
+  director.slamFired = false;
+  director.songFired = false;
+  whale.swimIntensity = .8;
+  whale.bubbleTime = HERO_GATHER;
+  whale.spoutTime = 0;
+  audio.whoosh(.45);
+  setStatusLabel('BREACH // GATHER');
+}
+
+function launchHero() {
+  const sea = seaHeightAtWhale(shared.uTime.value);
+  const launchY = sea - HERO_DEPTH;
+  whale.pos.y = launchY;
+  const rise = (sea + HERO_APEX) - launchY;
+  const vy = Math.sqrt(2 * BEHAVIOR_G * rise);
+  const speedH = vy / Math.tan(HERO_ANGLE);
+  const landOffset = sea - .28;
+  const tLand = (vy + Math.sqrt(vy * vy + 2 * BEHAVIOR_G * (launchY - landOffset))) / BEHAVIOR_G;
+
+  director.phase = 'air';
+  director.phaseTime = 0;
+  director.airTime = 0;
+  director.airDuration = tLand;
+  director.airSpeed = speedH;
+  director.vy = vy;
+  director.launchY = launchY;
+  director.launchX = whale.pos.x;
+  director.launchZ = whale.pos.z;
+  director.apexTime = vy / BEHAVIOR_G;
+  director.apexFired = false;
+  director.leftWater = false;
+  director.rollStart = whale.roll;
+  director.slamFired = false;
+  whale.pitch = HERO_ANGLE;
+  whale.speed = speedH;
+  whale.yaw = director.heroYaw;
+  whale.roll = 0;
+  whale.bubbleTime = 0;
+  director.rollStart = 0;
+  audio.whoosh(.95);
+  setStatusLabel('BREACH // AIRBORNE');
+}
+
+function heroTipSpray(dt) {
+  const s = director;
+  s.sprayTimer -= dt;
+  if (s.sprayTimer > 0) return;
+  s.sprayTimer = .055;
+  const time = shared.uTime.value;
+  for (let i = 0; i < _heroTipVectors.length; i++) {
+    const tip = _heroTipVectors[i];
+    sampleOcean(tip.x, tip.z, time, oceanProbeB);
+    if (tip.y > oceanProbeB.height + .06) {
+      fxTipDroplets(tip, 1, .8);
+    }
+  }
+}
+
+function landHero(sea) {
+  const s = director;
+  s.phase = 'recover';
+  s.phaseTime = 0;
+  s.airTime = s.airDuration;
+  whale.pos.y = sea - .28;
+  whale.roll = whale.roll % TAU;
+  if (whale.roll > Math.PI) whale.roll -= TAU;
+  fxBigImpact(whale.pos.x, whale.pos.z, sea, 1.35, 165, 315, 11);
+  addCameraTrauma(.55);
+  audio.splash(1.3);
+  audio.tailSlam(.85);
+  setStatusLabel('BREACH // LANDING');
+}
+
+function updateHero(dt) {
+  const s = director;
+  if (s.phase === 'gather') {
+    s.phaseTime += dt;
+    whale.yaw = dampAngle(whale.yaw, s.heroYaw, 1.0, dt);
+    whale.speed = damp(whale.speed, 6.7, .9, dt);
+    moveWhale(dt, whale.speed);
+    const sea = seaHeightAtWhale(shared.uTime.value);
+    whale.pos.y = damp(whale.pos.y, sea - HERO_DEPTH, 3.2, dt);
+    const pitchTarget = s.phaseTime > .93 ? HERO_ANGLE : -.50;
+    whale.pitch = damp(whale.pitch, pitchTarget, 4.4, dt);
+    whale.roll = damp(whale.roll, 0, 3.5, dt);
+    whale.tailExtra = damp(whale.tailExtra, 0, 3.5, dt);
+    whale.tailPitch = damp(whale.tailPitch, 0, 3.5, dt);
+    dampFlippers(-.05, .05, 3.5, dt);
+    if (s.phaseTime >= HERO_GATHER) {
+      whale.bubbleTime = 0;
+      launchHero();
+    }
+    return;
+  }
+
+  if (s.phase === 'air') {
+    s.phaseTime += dt;
+    s.airTime += dt;
+    const t = s.airTime;
+    const vyNow = s.vy - BEHAVIOR_G * t;
+    whale.pos.x = s.launchX + Math.sin(s.heroYaw) * s.airSpeed * t;
+    whale.pos.z = s.launchZ + Math.cos(s.heroYaw) * s.airSpeed * t;
+    whale.pos.y = s.launchY + s.vy * t - .5 * BEHAVIOR_G * t * t;
+    whale.pitch = Math.atan2(vyNow, s.airSpeed);
+    whale.roll = s.rollStart + TAU * (t / s.airDuration);
+    whale.speed = s.airSpeed;
+    whale.tailExtra = damp(whale.tailExtra, 0, 3.2, dt);
+    whale.tailPitch = damp(whale.tailPitch, 0, 3.2, dt);
+    dampFlippers(-.34, .34, 2.3, dt);
+
+    const sea = seaHeightAtWhale(shared.uTime.value);
+    if (!s.leftWater && vyNow > 0 && whale.pos.y >= sea - .10) {
+      s.leftWater = true;
+      fxBigImpact(whale.pos.x, whale.pos.z, sea, .60, 30, 36, 4);
+      addCameraTrauma(.05);
+      audio.splash(.48);
+      audio.whoosh(.7);
+      setStatusLabel('BREACH // EXIT');
+    }
+    if (!s.apexFired && vyNow <= 0) {
+      s.apexFired = true;
+      audio.hero();
+      addCameraTrauma(.08);
+      setStatusLabel('BREACH // APEX');
+    }
+    if (whale.pos.y > sea - 1.1) {
+      heroTipSpray(dt);
+    } else {
+      s.sprayTimer = 0;
+    }
+    if (vyNow < 0 && whale.pos.y <= sea - .28) {
+      landHero(sea);
+    }
+    return;
+  }
+
+  // Recovery after the splashdown.
+  s.phaseTime += dt;
+  whale.yaw = dampAngle(whale.yaw, s.heroYaw, .5, dt);
+  whale.speed = damp(whale.speed, 8.2, 1.6, dt);
+  moveWhale(dt, whale.speed);
+  const sea = seaHeightAtWhale(shared.uTime.value);
+  whale.pos.y = damp(whale.pos.y, sea + .46, 4.2, dt);
+  whale.pitch = damp(whale.pitch, 0, 3.3, dt);
+  whale.roll = damp(whale.roll, 0, 3.3, dt);
+  whale.tailExtra = damp(whale.tailExtra, 0, 3.3, dt);
+  whale.tailPitch = damp(whale.tailPitch, 0, 3.3, dt);
+  dampFlippers(-.06, .06, 3.0, dt);
+
+  if (s.phaseTime >= HERO_RECOVER) {
+    whale.yaw = wrapAngle(whale.yaw);
+    whale.roll = wrapAngle(whale.roll);
+    if (heroQueued) {
+      heroQueued = false;
+      beginHero();
+    } else {
+      beginBehavior(heroReturnIndex);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Belly roll
+// ---------------------------------------------------------------------------
+function initBelly() {
+  director.type = 'belly';
+  director.phase = 'belly';
+  director.phaseTime = 0;
+  director.duration = BELLY_DURATION;
+  director.yawBase = whale.yaw;
+  director.weaveOffset = 0;
+  director.weavePhase = Math.random() * TAU;
+  director.weaveAmp = .20;
+  director.weaveRate = .72;
+  director.speedTarget = 3.1;
+  director.sprayTimer = .38;
+  director.sprayCount = 0;
+  director.songFired = false;
+  director.puffFired = false;
+  whale.swimIntensity = .58;
+  whale.bubbleTime = 0;
+  whale.spoutTime = 0;
+  audio.bellySong();
+  setStatusLabel('BELLY ROLL // SONG + SPRAY');
+}
+
+function bellySpray() {
+  const s = director;
+  const time = shared.uTime.value;
+  let point;
+  const pick = s.sprayCount % 4;
+  if (pick === 0) point = whaleRig.flipperTipL;
+  else if (pick === 1) point = whaleRig.flipperTipR;
+  else if (pick === 2) point = whaleRig.flukeTipL;
+  else point = whaleRig.flukeTipR;
+  sampleOcean(point.x, point.z, time, oceanProbeB);
+  fxTipDroplets(point, 7, .72);
+  fxSurfaceBurst(point.x, point.z, oceanProbeB.height, .55, 9);
+  spawnRipple(point.x, point.z, time, .45);
+  audio.plish(.42);
+  addCameraTrauma(.012);
+  s.sprayCount++;
+}
+
+function updateBelly(dt) {
+  const s = director;
+  s.weavePhase += s.weaveRate * dt;
+  const weaveTarget = s.weaveAmp * Math.sin(s.weavePhase);
+  s.weaveOffset = damp(s.weaveOffset, weaveTarget, 1.8, dt);
+  whale.yaw = s.yawBase + s.weaveOffset;
+
+  const unrollStart = s.duration - 1.85;
+  const targetRoll = s.time < unrollStart ? Math.PI : 0;
+  whale.roll = damp(whale.roll, targetRoll, 2.0, dt);
+  whale.speed = damp(whale.speed, s.speedTarget, 1.5, dt);
+  moveWhale(dt, whale.speed);
+  const sea = seaHeightAtWhale(shared.uTime.value);
+  whale.pos.y = damp(whale.pos.y, sea + .54, 4.6, dt);
+  whale.pitch = damp(whale.pitch, .04, 2.2, dt);
+  whale.tailExtra = damp(whale.tailExtra, 0, 3.0, dt);
+  whale.tailPitch = damp(whale.tailPitch, 0, 3.0, dt);
+
+  const wave = Math.sin(whale.swimPhase * 1.55);
+  dampFlippers(.10 + .30 * wave, -.10 - .30 * wave, 3.8, dt);
+
+  if (s.time < unrollStart) {
+    s.sprayTimer -= dt;
+    if (s.sprayTimer <= 0) {
+      s.sprayTimer = .60;
+      bellySpray();
+    }
+  }
+
+  if (s.time >= s.duration) {
+    if (Math.abs(whale.roll) < .12) whale.roll = 0;
+    beginBehavior((s.index + 1) % BEHAVIOR_TYPES.length);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Spy hop and tail slam
+// ---------------------------------------------------------------------------
+function initSpy() {
+  director.type = 'spy';
+  director.phase = 'rise';
+  director.phaseTime = 0;
+  director.duration = 0;
+  director.speedTarget = 1.8;
+  director.songFired = false;
+  director.puffFired = false;
+  director.slamFired = false;
+  whale.swimIntensity = .66;
+  whale.bubbleTime = 0;
+  whale.spoutTime = 0;
+  setStatusLabel('SPY HOP // RISE');
+}
+
+function spyAimYaw() {
+  const lureYaw = nextLureYaw();
+  if (lureYaw !== null) return lureYaw;
+  return Math.atan2(camera.position.x - whale.pos.x, camera.position.z - whale.pos.z);
+}
+
+function spyWaveFlippers(dt) {
+  const wave = Math.sin(whale.swimPhase * 1.7);
+  dampFlippers(-.14 - .27 * wave, .14 + .27 * wave, 3.6, dt);
+}
+
+function spySlam(sea) {
+  const s = director;
+  if (s.slamFired) return;
+  s.slamFired = true;
+  fxBigImpact(whale.pos.x, whale.pos.z, sea, 1.28, 150, 275, 11);
+  addCameraTrauma(.46);
+  audio.splash(1.18);
+  audio.tailSlam(1.02);
+  setStatusLabel('SPY HOP // TAIL SLAM');
+}
+
+function updateSpy(dt) {
+  const s = director;
+  const time = shared.uTime.value;
+  if (s.phase === 'rise') {
+    s.phaseTime += dt;
+    whale.yaw = dampAngle(whale.yaw, spyAimYaw(), .42, dt);
+    whale.speed = damp(whale.speed, 1.75, 1.8, dt);
+    moveWhale(dt, whale.speed);
+    const sea = seaHeightAtWhale(time);
+    whale.pos.y = damp(whale.pos.y, sea + .75, 3.1, dt);
+    whale.pitch = damp(whale.pitch, .95, 3.1, dt);
+    whale.roll = damp(whale.roll, 0, 3.0, dt);
+    whale.tailExtra = damp(whale.tailExtra, 0, 3.0, dt);
+    whale.tailPitch = damp(whale.tailPitch, 0, 3.0, dt);
+    spyWaveFlippers(dt);
+    if (s.phaseTime >= SPY_RISE) {
+      s.phase = 'hold';
+      s.phaseTime = 0;
+      setStatusLabel('SPY HOP // OBSERVE');
+      if (!s.songFired) {
+        s.songFired = true;
+        audio.spySong();
+      }
+    }
+    return;
+  }
+
+  if (s.phase === 'hold') {
+    s.phaseTime += dt;
+    whale.yaw = dampAngle(whale.yaw, spyAimYaw(), .33, dt);
+    whale.speed = damp(whale.speed, .5, 1.6, dt);
+    moveWhale(dt, whale.speed);
+    const sea = seaHeightAtWhale(time);
+    whale.pos.y = damp(whale.pos.y, sea + .75 + .035 * Math.sin(s.phaseTime * 2.2), 3.0, dt);
+    whale.pitch = damp(whale.pitch, .95, 2.8, dt);
+    whale.roll = damp(whale.roll, 0, 2.8, dt);
+    whale.tailExtra = damp(whale.tailExtra, 0, 2.8, dt);
+    whale.tailPitch = damp(whale.tailPitch, 0, 2.8, dt);
+    spyWaveFlippers(dt);
+    if (!s.puffFired && s.phaseTime >= .70) {
+      s.puffFired = true;
+      whale.spoutTime = .62;
+      whale.spoutPower = 1.04;
+      audio.spout(1.04);
+    }
+    if (s.phaseTime >= SPY_HOLD) {
+      s.phase = 'arc';
+      s.phaseTime = 0;
+      setStatusLabel('SPY HOP // ARC');
+    }
+    return;
+  }
+
+  if (s.phase === 'arc') {
+    s.phaseTime += dt;
+    whale.speed = damp(whale.speed, .35, 2.0, dt);
+    moveWhale(dt, whale.speed);
+    const sea = seaHeightAtWhale(time);
+    whale.pos.y = damp(whale.pos.y, sea - .38, 4.4, dt);
+    whale.pitch = damp(whale.pitch, -.55, 4.5, dt);
+    whale.roll = damp(whale.roll, 0, 3.0, dt);
+    whale.tailExtra = damp(whale.tailExtra, 1.35, 4.4, dt);
+    whale.tailPitch = damp(whale.tailPitch, 0, 3.0, dt);
+    dampFlippers(-.04, .04, 3.2, dt);
+    if (s.phaseTime >= SPY_ARC) {
+      s.phase = 'slam';
+      s.phaseTime = 0;
+      spySlam(sea);
+    }
+    return;
+  }
+
+  if (s.phase === 'slam') {
+    s.phaseTime += dt;
+    whale.speed = damp(whale.speed, .2, 3.0, dt);
+    moveWhale(dt, whale.speed);
+    const sea = seaHeightAtWhale(time);
+    whale.pos.y = damp(whale.pos.y, sea - .95, 15, dt);
+    whale.pitch = damp(whale.pitch, .16, 13, dt);
+    whale.roll = damp(whale.roll, 0, 3.0, dt);
+    whale.tailExtra = damp(whale.tailExtra, -.28, 20, dt);
+    whale.tailPitch = damp(whale.tailPitch, 0, 3.0, dt);
+    if (!s.slamFired) spySlam(sea);
+    if (s.phaseTime >= SPY_SLAM) {
+      s.phase = 'recover';
+      s.phaseTime = 0;
+      setStatusLabel('SPY HOP // RECOVER');
+    }
+    return;
+  }
+
+  // Recover.
+  s.phaseTime += dt;
+  whale.speed = damp(whale.speed, 4.6, 1.6, dt);
+  moveWhale(dt, whale.speed);
+  const sea = seaHeightAtWhale(time);
+  whale.pos.y = damp(whale.pos.y, sea + .46, 3.7, dt);
+  whale.pitch = damp(whale.pitch, 0, 3.0, dt);
+  whale.roll = damp(whale.roll, 0, 3.0, dt);
+  whale.tailExtra = damp(whale.tailExtra, 0, 3.0, dt);
+  whale.tailPitch = damp(whale.tailPitch, 0, 3.0, dt);
+  dampFlippers(-.05, .05, 3.0, dt);
+  if (s.phaseTime >= SPY_RECOVER) {
+    whale.yaw = wrapAngle(whale.yaw);
+    whale.roll = wrapAngle(whale.roll);
+    beginBehavior((s.index + 1) % BEHAVIOR_TYPES.length);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Entry points, director and interaction hooks
+// ---------------------------------------------------------------------------
+function beginHero() {
+  initHero();
+}
+
+function beginBehavior(index) {
+  index = clamp(index | 0, 0, BEHAVIOR_TYPES.length - 1);
+  director.index = index;
+  director.time = 0;
+  director.phase = '';
+  director.phaseTime = 0;
+  whale.yaw = wrapAngle(whale.yaw);
+  whale.roll = wrapAngle(whale.roll);
+  const type = BEHAVIOR_TYPES[index];
+  if (type === 'surface') {
+    initSurface(index);
+  } else if (type === 'porpoise') {
+    initPorpoise();
+  } else if (type === 'hero') {
+    heroReturnIndex = (index + 1) % BEHAVIOR_TYPES.length;
+    initHero();
+  } else if (type === 'belly') {
+    initBelly();
+  } else {
+    initSpy();
+  }
+}
+
+function triggerHero() {
+  if (director.type === 'hero') {
+    if (director.phase === 'gather' || director.phase === 'air') return 'ignored';
+    if (!heroQueued) heroQueued = true;
+    return 'queued';
+  }
+  if (heroQueued) return 'queued';
+  if (director.type === 'porpoise' && director.phase === 'air') {
+    heroQueued = true;
+    heroReturnIndex = manualReturnIndex();
+    return 'queued';
+  }
+  heroReturnIndex = manualReturnIndex();
+  heroQueued = false;
+  initHero();
+  return 'started';
+}
+
+function triggerHeartSpout() {
+  audio.unlock();
+  const time = shared.uTime.value;
+  sampleOcean(whaleRig.blowholePos.x, whaleRig.blowholePos.z, time, oceanProbeB);
+  if (whaleRig.blowholePos.y < oceanProbeB.height + .08) {
+    _behV1.set(whaleRig.blowholePos.x, oceanProbeB.height + .16, whaleRig.blowholePos.z);
+    fxHeartSpout(_behV1, UP);
+    spawnRipple(whaleRig.blowholePos.x, whaleRig.blowholePos.z, time, .34);
+  } else {
+    fxHeartSpout(whaleRig.blowholePos, whaleRig.blowholeNormal);
+  }
+  whale.spoutTime = .65;
+  whale.spoutPower = 1.02;
+  audio.spout(1.02);
+  audio.heart();
+  return true;
+}
+
+function getBehaviorName() {
+  return director.type;
+}
+
+function setBehavior(value) {
+  if (typeof value === 'string') {
+    const names = { surface: 0, porpoise: 1, hero: 3, belly: 5, spy: 7 };
+    const mapped = names[value.toLowerCase()];
+    if (mapped === undefined) return false;
+    value = mapped;
+  }
+  const index = clamp(value | 0, 0, BEHAVIOR_TYPES.length - 1);
+  heroQueued = false;
+  beginBehavior(index);
+  return true;
+}
+
+function updateBehaviors(dt) {
+  if (dt <= 0) return;
+  if (lure.active && shared.uTime.value > lure.until) lure.active = false;
+  director.time += dt;
+  const swimRate = (0.55 + clamp(whale.speed, 0, 16) * .24) * (.65 + .35 * whale.swimIntensity);
+  whale.swimPhase += dt * swimRate;
+  if (whale.swimPhase > 10000) whale.swimPhase %= TAU;
+
+  if (director.type === 'surface') updateSurface(dt);
+  else if (director.type === 'porpoise') updatePorpoise(dt);
+  else if (director.type === 'hero') updateHero(dt);
+  else if (director.type === 'belly') updateBelly(dt);
+  else if (director.type === 'spy') updateSpy(dt);
+}
+
+// Start in the opening surface weave.
+beginBehavior(0);
+// ---------------------------------------------------------------------------
+// Pointer lures, orbit tracking, clicks, double-click and shortcuts
+// ---------------------------------------------------------------------------
+const _inputRay = new THREE.Raycaster();
+const _inputNdc = new THREE.Vector2();
+const _inputPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const _inputHit = new THREE.Vector3();
+
+let pointerDown = false;
+let pointerId = -1;
+let pointerDownX = 0;
+let pointerDownY = 0;
+let pointerMoved = 0;
+let hoverRippleAt = -10;
+
+function pointerToSea(clientX, clientY) {
+  const w = Math.max(1, window.innerWidth);
+  const h = Math.max(1, window.innerHeight);
+  _inputNdc.x = (clientX / w) * 2 - 1;
+  _inputNdc.y = -(clientY / h) * 2 + 1;
+  _inputRay.setFromCamera(_inputNdc, camera);
+  if (!_inputRay.ray.intersectPlane(_inputPlane, _inputHit)) return null;
+  let dx = _inputHit.x - whale.pos.x;
+  let dz = _inputHit.z - whale.pos.z;
+  const maxDist = 32;
+  const distSq = dx * dx + dz * dz;
+  if (distSq > maxDist * maxDist) {
+    const scale = maxDist / Math.sqrt(distSq);
+    dx *= scale;
+    dz *= scale;
+    _inputHit.x = whale.pos.x + dx;
+    _inputHit.z = whale.pos.z + dz;
+  }
+  return _inputHit;
+}
+
+function hoverSea(clientX, clientY) {
+  const hit = pointerToSea(clientX, clientY);
+  if (!hit) {
+    clearLure();
+    return;
+  }
+  setLure(hit.x, hit.z, 4.8);
+  const now = shared.uTime.value;
+  if (now - hoverRippleAt > .12) {
+    hoverRippleAt = now;
+    spawnRipple(hit.x, hit.z, now, .15);
+  }
+}
+
+function clickSea(clientX, clientY) {
+  const hit = pointerToSea(clientX, clientY);
+  if (!hit) {
+    clearLure();
+    return;
+  }
+  setLure(hit.x, hit.z, 4.8);
+  spawnRipple(hit.x, hit.z, shared.uTime.value, .5);
+  audio.plish(.3);
+}
+
+canvas.addEventListener('pointerdown', (event) => {
+  audio.unlock();
+  if (pointerDown) {
+    clearLure();
+    return;
+  }
+  pointerDown = true;
+  pointerId = event.pointerId;
+  pointerDownX = event.clientX;
+  pointerDownY = event.clientY;
+  pointerMoved = 0;
+  clearLure();
+});
+
+canvas.addEventListener('pointermove', (event) => {
+  if (pointerDown && event.pointerId === pointerId) {
+    const dx = event.clientX - pointerDownX;
+    const dy = event.clientY - pointerDownY;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist > pointerMoved) pointerMoved = dist;
+    return;
+  }
+  if (pointerDown || event.buttons !== 0) return;
+  if (event.pointerType === 'touch') return;
+  hoverSea(event.clientX, event.clientY);
+});
+
+function endPointer(event) {
+  if (!pointerDown || event.pointerId !== pointerId) return;
+  const moved = pointerMoved;
+  pointerDown = false;
+  pointerId = -1;
+  if (moved < 7 && event.button === 0) {
+    clickSea(event.clientX, event.clientY);
+  }
+}
+
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', (event) => {
+  if (event.pointerId === pointerId) {
+    pointerDown = false;
+    pointerId = -1;
+  }
+});
+
+canvas.addEventListener('pointerleave', (event) => {
+  // A touch pointer leaves the canvas right after every tap, which would
+  // immediately cancel the lure the tap just created. Only mouse hover
+  // leaving the canvas should clear the lure.
+  if (event.pointerType === 'touch') return;
+  if (!pointerDown) clearLure();
+});
+
+canvas.addEventListener('dblclick', (event) => {
+  event.preventDefault();
+  requestBreach();
+});
+
+// If the window loses focus mid-drag, release the pointer state.
+window.addEventListener('blur', () => {
+  pointerDown = false;
+  pointerId = -1;
+});
+
+// ---------------------------------------------------------------------------
+// Actions
+// ---------------------------------------------------------------------------
+function requestBreach() {
+  const result = triggerHero();
+  if (result === 'queued') showToast('BREACH QUEUED');
+  else if (result === 'ignored') showToast('BREACH IN PROGRESS');
+  return result;
+}
+
+function requestHeartSpout() {
+  triggerHeartSpout();
+  showToast('HEART SPOUT');
+}
+
+function requestPixelCycle() {
+  const preset = cyclePixelHeight();
+  showToast('PIXEL HEIGHT // ' + preset + 'P');
+}
+
+function requestSoundToggle() {
+  audio.unlock();
+  audio.toggle();
+  const label = soundLabelEl ? soundLabelEl.textContent : '';
+  if (label === 'SOUND N/A') showToast('AUDIO UNAVAILABLE');
+  else showToast(audio.isEnabled() ? 'SOUND ON' : 'SOUND OFF');
+}
+
+function setHudShown(shown) {
+  document.body.classList.toggle('hud-hidden', !shown);
+  if (!shown) {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    showToast('HUD HIDDEN // H TO RESTORE');
+  } else {
+    if (hudReveal) hudReveal.blur();
+    showToast('HUD RESTORED');
+  }
+}
+
+function toggleHud() {
+  setHudShown(document.body.classList.contains('hud-hidden'));
+}
+
+// ---------------------------------------------------------------------------
+// Buttons
+// ---------------------------------------------------------------------------
+function bindButton(el, action) {
+  if (!el) return;
+  el.addEventListener('click', (event) => {
+    audio.unlock();
+    action(event);
+    el.blur();
+  });
+}
+
+bindButton(btnBreach, () => requestBreach());
+bindButton(btnSpout, () => requestHeartSpout());
+bindButton(btnPixel, () => requestPixelCycle());
+bindButton(btnSound, () => requestSoundToggle());
+
+if (moodPills.length) {
+  for (let i = 0; i < moodPills.length; i++) {
+    const pill = moodPills[i];
+    const moodIndex = Number(pill.dataset.mood);
+    pill.addEventListener('click', () => {
+      audio.unlock();
+      setMood(moodIndex);
+      pill.blur();
+    });
+  }
+}
+
+if (hudReveal) {
+  hudReveal.addEventListener('click', () => {
+    audio.unlock();
+    setHudShown(true);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Keyboard
+// ---------------------------------------------------------------------------
+function isTypingTarget(target) {
+  if (!target) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable === true;
+}
+
+window.addEventListener('keydown', (event) => {
+  audio.unlock();
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (isTypingTarget(event.target)) return;
+  if (event.repeat) return;
+  if ((event.code === 'Space' || event.code === 'Enter') && event.target && event.target.tagName === 'BUTTON') return;
+
+  const code = event.code;
+  if (code === 'Space') {
+    event.preventDefault();
+    requestBreach();
+  } else if (code === 'KeyB') {
+    event.preventDefault();
+    requestHeartSpout();
+  } else if (code === 'KeyP') {
+    event.preventDefault();
+    requestPixelCycle();
+  } else if (code === 'KeyM') {
+    event.preventDefault();
+    requestSoundToggle();
+  } else if (code === 'KeyH') {
+    event.preventDefault();
+    toggleHud();
+  } else if (code === 'Digit1' || code === 'Numpad1') {
+    event.preventDefault();
+    setMood(0);
+  } else if (code === 'Digit2' || code === 'Numpad2') {
+    event.preventDefault();
+    setMood(1);
+  } else if (code === 'Digit3' || code === 'Numpad3') {
+    event.preventDefault();
+    setMood(2);
+  }
+});
+
+// Any first pointer or key gesture may create the lazy audio context.
+window.addEventListener('pointerdown', () => audio.unlock(), { passive: true });
+// ---------------------------------------------------------------------------
+// Camera follow, shake and the render loop
+// ---------------------------------------------------------------------------
+const _camDesired = new THREE.Vector3();
+const _camDelta = new THREE.Vector3();
+const _camShake = new THREE.Vector3();
+const _camAppliedShake = new THREE.Vector3();
+const _debugProbe = { height: 0, normal: new THREE.Vector3(0, 1, 0), crestFactor: .5 };
+
+const CAMERA_FOLLOW = 5.0;
+const CAMERA_MIN_CLEARANCE = .75;
+
+function updateCamera(dt) {
+  camera.position.sub(_camAppliedShake);
+  _camAppliedShake.set(0, 0, 0);
+
+  _camDesired.set(whale.pos.x, Math.max(0, whale.pos.y * .35), whale.pos.z);
+  _camDelta.copy(_camDesired).sub(controls.target);
+  _camDelta.multiplyScalar(1 - Math.exp(-CAMERA_FOLLOW * dt));
+  controls.target.add(_camDelta);
+  camera.position.add(_camDelta);
+
+  controls.update(dt);
+
+  sampleOcean(camera.position.x, camera.position.z, shared.uTime.value, oceanProbeCam);
+  if (camera.position.y < oceanProbeCam.height + CAMERA_MIN_CLEARANCE) {
+    camera.position.y = oceanProbeCam.height + CAMERA_MIN_CLEARANCE;
+  }
+
+  const s2 = cameraTrauma * cameraTrauma;
+  const t = shared.uTime.value;
+  _camShake.set(
+    (Math.sin(t * 31.7) + .55 * Math.sin(t * 17.3 + 1.2) + .30 * Math.sin(t * 53.9 + 4.1)) * .09 * s2,
+    (Math.sin(t * 27.1 + 2.0) + .60 * Math.sin(t * 14.3 + 3.7) + .25 * Math.sin(t * 47.3 + .9)) * .065 * s2,
+    (Math.sin(t * 35.9 + 1.1) + .45 * Math.sin(t * 19.7 + 4.4)) * .08 * s2
+  );
+
+  const baseY = camera.position.y;
+  camera.position.add(_camShake);
+  sampleOcean(camera.position.x, camera.position.z, shared.uTime.value, oceanProbeCam);
+  const minY = oceanProbeCam.height + CAMERA_MIN_CLEARANCE;
+  if (camera.position.y < minY) camera.position.y = minY;
+  _camAppliedShake.copy(_camShake);
+  _camAppliedShake.y = camera.position.y - baseY;
+
+  cameraTrauma *= Math.exp(-2.4 * dt);
+  if (cameraTrauma < .002) cameraTrauma = 0;
+}
+
+function debugState() {
+  const time = shared.uTime.value;
+  sampleOcean(whale.pos.x, whale.pos.z, time, _debugProbe);
+  return {
+    behavior: director.type,
+    behaviorIndex: director.index,
+    phase: director.phase,
+    stateTime: director.time,
+    phaseTime: director.phaseTime,
+    whale: {
+      x: whale.pos.x, y: whale.pos.y, z: whale.pos.z,
+      yaw: whale.yaw, pitch: whale.pitch, roll: whale.roll,
+      speed: whale.speed, swimPhase: whale.swimPhase
+    },
+    seaHeight: _debugProbe.height,
+    moodIndex: moodState.index,
+    moodName: MOOD_DEFS[moodState.index].name,
+    pixelHeight: PIXEL_PRESETS[pixelHeightIndex],
+    audio: {
+      enabled: audio.isEnabled(),
+      unlocked: audio.isUnlocked(),
+      label: soundLabelEl ? soundLabelEl.textContent : ''
+    },
+    audioUnlockedAtBoot: audioUnlockedAtBoot,
+    cameraTrauma: cameraTrauma,
+    splashActive: fxSplashState.active,
+    splashStrength: fxSplashState.strength,
+    splashRadius: fxSplashState.radius,
+    splashX: fxSplashState.x,
+    splashZ: fxSplashState.z,
+    heartActive: fxHeartState.active,
+    heartAge: fxHeartState.age,
+    heroQueued: heroQueued,
+    heroReturnIndex: heroReturnIndex,
+    lureActive: lure.active,
+    lureX: lure.x,
+    lureZ: lure.z,
+    lureUntil: lure.until,
+    time: time,
+    status: statusModeEl ? statusModeEl.textContent : '',
+    loading: !window.__whaleReady,
+    hudHidden: document.body.classList.contains('hud-hidden'),
+    camera: {
+      x: camera.position.x, y: camera.position.y, z: camera.position.z,
+      targetX: controls.target.x, targetY: controls.target.y, targetZ: controls.target.z
+    },
+    oceanAnchorX: oceanAnchor.x,
+    oceanAnchorZ: oceanAnchor.y,
+    pixelRatio: renderer.getPixelRatio()
+  };
+}
+
+// Place the sky dome on the final camera position before rendering.
+function followSky() {
+  skyMesh.position.copy(camera.position);
+}
+
+let debugTimeScale = 1;
+let frameCount = 0;
+let booted = false;
+let oceanAnchorPrimed = false;
+
+function animate(timestamp) {
+  window.requestAnimationFrame(animate);
+
+  timer.update(timestamp);
+  let dt = Math.min(timer.getDelta(), .05);
+  dt *= debugTimeScale;
+  if (dt > .1) dt = .1;
+
+  shared.uTime.value += dt;
+
+  updateMood(dt);
+  updateBehaviors(dt);
+  updateWhaleRig(dt);
+  updateCamera(dt);
+  fxUpdate(dt);
+  updateWhaleEyeGlints();
+  followSky();
+  updateOceanAnchor(dt, whale.pos.x, whale.pos.z, !oceanAnchorPrimed);
+  oceanAnchorPrimed = true;
+
+  renderPipeline();
+  frameCount++;
+
+  if (!booted) {
+    booted = true;
+    window.__whaleReady = true;
+    if (loadingEl) loadingEl.classList.add('hidden');
+  }
+}
+
+window.__whaleDebug = {
+  getState: debugState,
+  hero: function () { return triggerHero(); },
+  spout: function () { return triggerHeartSpout(); },
+  setMood: function (index) { setMood(index, true); return moodState.index; },
+  setBehavior: setBehavior,
+  cyclePixel: function () { return cyclePixelHeight(); },
+  setTimeScale: function (value) {
+    const v = Number(value);
+    debugTimeScale = Number.isFinite(v) ? clamp(v, 0, 8) : 1;
+    return debugTimeScale;
+  },
+  sampleOcean: function (x, z, t) {
+    sampleOcean(x, z, t === undefined ? shared.uTime.value : t, _debugProbe);
+    return {
+      height: _debugProbe.height,
+      crestFactor: _debugProbe.crestFactor,
+      nx: _debugProbe.normal.x,
+      ny: _debugProbe.normal.y,
+      nz: _debugProbe.normal.z
+    };
+  },
+  skinCanvas: whaleSkinCanvas,
+  camera: camera,
+  controls: controls,
+  whale: whale,
+  director: director,
+  scene: scene,
+  renderer: renderer,
+  shared: shared,
+  oceanMaterial: oceanMaterial,
+  skyMaterial: skyMaterial,
+  compositeMaterial: compositeMaterial,
+  thresholdMaterial: thresholdMaterial,
+  blurMaterial: blurMaterial
+};
+
+window.requestAnimationFrame(animate);
+</script>
+</body>
+</html>
